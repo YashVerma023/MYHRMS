@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My HRMS - Apply for Leave</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+    <div class="layout-wrapper">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>My HRMS</h2>
+            </div>
+            <nav>
+                <a href="{{ url_for('dashboard') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+                        </path>
+                    </svg>
+                    Dashboard
+                </a>
+                <a href="{{ url_for('employee') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                    </svg>
+                    My Profile
+                </a>
+                <a href="{{ url_for('uattendance') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                    My Attendance
+                </a>
+                <a href="{{ url_for('uleave') }}" class="nav-link active">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                        </path>
+                    </svg>
+                    Leave Request
+                </a>
+                <a href="{{ url_for('uinsight') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z">
+                        </path>
+                    </svg>
+                    My Insights
+                </a>
+                <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+                <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                        </path>
+                    </svg>
+                    Logout
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="page-header">
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary"
+                        style="padding: 0.5rem; border-radius: 50%; min-width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+                        <svg style="width:20px;height:20px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                        </svg>
+                    </a>
+                    <div>
+                        <h1>Apply for Leave</h1>
+                        <p style="color: var(--text-muted); font-size: 0.875rem;">Fill in the details to submit your
+                            application</p>
+                    </div>
+                </div>
+
+                <div class="header-actions" style="margin-left:auto;">
+                    <button onclick="goBack()" class="btn-back">← Back</button>
+                </div>
+            </header>
+
+            {% with messages=get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            {% if category == 'duplicate_leave' %}
+            <div id="duplicateModal" class="modal-overlay" style="display: flex; backdrop-filter: blur(4px);">
+                <div class="modal-content" style="max-width: 450px; text-align: center; padding: 2.5rem;">
+                    <div style="font-size: 3.5rem; margin-bottom: 1rem;">⚠️</div>
+                    <h2 style="font-weight: 700; color: var(--text-main); margin-bottom: 1rem;">Leave Already Applied
+                    </h2>
+                    <p style="color: var(--text-muted); line-height: 1.6; margin-bottom: 2rem; font-size: 0.95rem;">
+                        {{ message }}
+                    </p>
+                    <button onclick="document.getElementById('duplicateModal').style.display='none'"
+                        class="btn btn-primary" style="width: 100%; justify-content: center;">
+                        Got it, thanks
+                    </button>
+                </div>
+            </div>
+            {% else %}
+            <div class="toast"
+                style="border-left-color: {% if category == 'error' %}var(--danger){% else %}var(--success){% endif %};">
+                {{ message }}
+            </div>
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <div style="max-width: 600px; margin: 0 auto;" class="animate-fade-in-up">
+                {# Show only pending, non-cancelled leave requests before the new application form. #}
+                {% if recent_leaves %}
+                <section class="card" style="margin-bottom: 1rem;">
+                    <h3 class="section-title" style="margin-bottom: 1rem;">Pending Leave Applications</h3>
+                    <div style="display: grid; gap: 0.75rem;">
+                        {% for leave in recent_leaves %}
+                        {% set display_status = 'Cancelled' if leave.is_cancelled else (leave.status or 'Pending') %}
+                        <div style="display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: 0.85rem 0; border-bottom: {% if not loop.last %}1px solid var(--border){% else %}0{% endif %};">
+                            <div>
+                                <div style="font-weight: 600; color: var(--text-main);">
+                                    {{ leave.from_date.strftime('%d/%m/%Y') }} - {{ leave.to_date.strftime('%d/%m/%Y') }}
+                                </div>
+                                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">
+                                    Applied on: {{ leave.applied_on.strftime('%d/%m/%Y') if leave.applied_on else 'N/A' }} · {{ leave.leave_type }}
+                                </div>
+                            </div>
+                            <span class="status-badge badge-{{ display_status.lower() }}">{{ display_status }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </section>
+                {% endif %}
+
+                <section class="card">
+                    <form action="/uleave/apply" method="POST">
+                        <div class="form-group">
+                            <label for="from_date">From Date</label>
+                            <input type="date" id="from_date" name="from_date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="to_date">To Date</label>
+                            <input type="date" id="to_date" name="to_date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="leave_type">Leave Type</label>
+                            <select id="leave_type" name="leave_type" required>
+                                <option value="Paid Leave">Paid Leave</option>
+                                <option value="Casual Leave">Casual Leave</option>
+                                <option value="WFH">WFH</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="day_type">Day Type</label>
+                            <select id="day_type" name="day_type" required>
+                                <option value="Full Day">Full Day</option>
+                                <option value="First Half">First Half</option>
+                                <option value="Second Half">Second Half</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="reason">Reason for Leave</label>
+                            <textarea id="reason" name="reason" rows="4" placeholder="Brief explanation..."
+                                required></textarea>
+                        </div>
+                        <div style="display:flex; gap:0.75rem;">
+                            <button type="submit" class="btn btn-primary" id="submitLeaveBtn"
+                                style="flex:1; justify-content: center;">Submit Application</button>
+                            <button type="button" class="btn btn-secondary" id="cancelLeaveBtn"
+                                style="flex:1; justify-content: center;">Cancel</button>
+                        </div>
+                    </form>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Format dates for HTML date inputs without timezone shifts.
+        function formatDateInput(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        const earliestLeaveDate = new Date();
+        earliestLeaveDate.setDate(earliestLeaveDate.getDate() - 10);
+        const earliestLeaveDateValue = formatDateInput(earliestLeaveDate);
+        // Keep browser validation aligned with the backend 10-day backdate rule.
+        document.getElementById('from_date').setAttribute('min', earliestLeaveDateValue);
+        document.getElementById('to_date').setAttribute('min', earliestLeaveDateValue);
+
+        document.getElementById('from_date').addEventListener('change', function () {
+            const fromDate = this.value;
+            const dayType = document.getElementById('day_type').value;
+            if (fromDate) {
+                document.getElementById('to_date').setAttribute('min', fromDate);
+                if (document.getElementById('to_date').value < fromDate || dayType !== 'Full Day') {
+                    document.getElementById('to_date').value = fromDate;
+                }
+            }
+        });
+
+        document.getElementById('day_type').addEventListener('change', function () {
+            const fromDate = document.getElementById('from_date').value;
+            if (this.value !== 'Full Day') {
+                if (fromDate) {
+                    document.getElementById('to_date').value = fromDate;
+                }
+                document.getElementById('to_date').readOnly = true;
+                document.getElementById('to_date').style.backgroundColor = '#f3f4f6';
+                document.getElementById('to_date').style.cursor = 'not-allowed';
+            } else {
+                document.getElementById('to_date').readOnly = false;
+                document.getElementById('to_date').style.backgroundColor = '';
+                document.getElementById('to_date').style.cursor = '';
+            }
+        });
+
+        setTimeout(() => {
+            document.querySelectorAll('.toast').forEach(t => {
+                t.style.opacity = '0';
+                setTimeout(() => t.style.display = 'none', 500);
+            });
+        }, 4000);
+
+        // BEFORE submit: signal other tabs/pages to refresh leave balance
+        (function () {
+            const form = document.querySelector('form[action="/uleave/apply"]');
+            if (form) {
+                form.addEventListener('submit', function () {
+                    try { localStorage.setItem('leave_balance_update', String(Date.now())); } catch (e) { }
+                });
+            }
+
+            // Cancel button behavior: clear form and redirect to dashboard
+            const cancelBtn = document.getElementById('cancelLeaveBtn');
+            if (cancelBtn) {
+                cancelBtn.addEventListener('click', function () {
+                    try { form.reset(); } catch (e) { }
+                    window.location.href = "{{ url_for('dashboard') }}";
+                });
+            }
+        })();
+    </script>
+
+    <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

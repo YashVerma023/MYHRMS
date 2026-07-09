@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Team Management</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    .employee-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .search-input {
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      width: 100%;
+      max-width: 250px;
+    }
+  </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <div class="layout-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+            </path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('employee') }}" class="nav-link active">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+            </path>
+          </svg>
+          My Employees
+        </a>
+        <a href="{{ url_for('attendance') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+          </svg>
+          Attendance
+        </a>
+        <a href="{{ url_for('leave') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+            </path>
+          </svg>
+          Leaves
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="page-header">
+        <div style="display: flex; align-items: center;">
+          <button class="mobile-toggle" onclick="toggleSidebar()">
+            <svg style="width:24px;height:24px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+            </svg>
+          </button>
+          <div>
+            <h1>My Direct Reports</h1>
+            <p style="color: var(--text-muted); font-size: 0.875rem;">Manage your team's profiles and assignments</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+          <button class="btn btn-primary" onclick="openModal('add-employee-modal')">+ Add Team Member</button>
+          <button type="button" class="btn btn-secondary" style="color: var(--danger);"
+            onclick="deleteSelected()">Delete Selected</button>
+          <a href="{{ url_for('status_page') }}" class="btn btn-secondary">Status</a>
+          <a href="{{ url_for('doj_page') }}" class="btn btn-secondary">DOJ Info</a>
+        </div>
+      </header>
+
+      <div class="employee-controls">
+        <div style="display: flex; gap: 1rem; align-items: center; flex: 1; flex-wrap: wrap;">
+          <input type="text" id="globalSearch" class="search-input" placeholder="Search team..."
+            style="max-width: 400px; flex: 1;">
+
+          <div style="display: flex; gap: 1rem; align-items: center;">
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+              <span style="font-size: 0.875rem; color: var(--text-muted); font-weight: 500;">View</span>
+              <select id="viewFilter" style="padding: 0.4rem 0.75rem; font-size: 0.875rem; width: auto;">
+                <option value="all">All</option>
+                <option value="selected">Selected</option>
+              </select>
+            </div>
+
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+              <span style="font-size: 0.875rem; color: var(--text-muted); font-weight: 500;">Status</span>
+              <select id="statusFilter" style="padding: 0.4rem 0.75rem; font-size: 0.875rem; width: auto;">
+                <option value="all">All Employees</option>
+                <option value="Active" selected>Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-drag-wrapper">
+        <form id="deleteForm" method="POST" action="/employee/delete">
+          <table class="employee-table">
+            <thead>
+              <tr>
+                <th style="width: 40px;"><input type="checkbox" onclick="toggleAll(this)"></th>
+                {% for key in emp_columns %}
+                {% if key != 'profile_pic' %}
+                <th>{{ emp_labels.get(key, key.replace('_', ' ').title()) }}</th>
+                {% endif %}
+                {% endfor %}
+                <th>Status</th>
+                <th style="text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if employees %}
+              {% for emp in employees %}
+              {% set status_text = (emp.status|string).strip() if emp.status is not none else '' %}
+              {% set normalized_status = 'Inactive' if status_text|lower == 'inactive' else ('Active' if status_text|lower == 'active' else '') %}
+              <tr data-emp="{{ emp.emp_code }}" data-status="{{ normalized_status|lower }}">
+                <td><input type="checkbox" name="selected[]" value="{{ emp.emp_code }}"></td>
+                {% for key in emp_columns %}
+                {% if key != 'profile_pic' %}
+                <td>
+                  {% if 'doj' in key or 'dob' in key %}
+                  {% if emp[key] and emp[key].strftime %}
+                  {{ emp[key].strftime('%d/%m/%Y') }}
+                  {% elif emp[key] %}
+                  {% set parts = (emp[key]|string).split('-') %}
+                  {% if parts|length == 3 %}{{ parts[2] }}/{{ parts[1] }}/{{ parts[0] }}{% else %}{{ emp[key] }}{% endif
+                  %}
+                  {% else %}
+                  -
+                  {% endif %}
+                  {% else %}
+                  {{ emp[key] or '-' }}
+                  {% endif %}
+                </td>
+                {% endif %}
+                {% endfor %}
+                <td>
+                  <span class="status-badge" data-emp="{{ emp.emp_code }}" data-status="{{ normalized_status|lower }}">
+                    {% if not normalized_status %}
+                    -
+                    {% elif normalized_status == 'Active' %}
+                    <span
+                      style="display:inline-block;padding:0.25rem 0.5rem;border-radius:0.25rem;background:#2ecc71;color:#fff;font-size:0.75rem;">Active</span>
+                    {% else %}
+                    <span
+                      style="display:inline-block;padding:0.25rem 0.5rem;border-radius:0.25rem;background:#95a5a6;color:#fff;font-size:0.75rem;">Inactive</span>
+                    {% endif %}
+                  </span>
+                </td>
+                <td style="text-align: right;">
+                  <button type="button" class="btn btn-secondary js-open-update" data-emp='{{ emp | tojson | safe }}'
+                    style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">
+                    Update
+                  </button>
+                </td>
+              </tr>
+              {% endfor %}
+              {% else %}
+              <tr>
+                <td colspan="100%" style="text-align: center; padding: 3rem; color: var(--text-muted);">No reports
+                  found.</td>
+              </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modals -->
+  <!-- Add Modal -->
+  <div id="add-employee-modal" class="modal-overlay" style="display:none;">
+    <div class="modal-content" style="max-width: 600px;">
+      <span class="modal-close" onclick="closeModal('add-employee-modal')">&times;</span>
+      <h2 style="margin-bottom: 1.5rem;">Add New Team Member</h2>
+      <form action="{{ url_for('add_employee') }}" method="POST"
+        style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        {% for field in emp_columns %}
+        {% if field != 'profile_pic' %}
+        <div class="form-group"
+          style="margin-bottom: 0.5rem; {% if field == 'emp_name' %}grid-column: span 2;{% endif %}">
+          <label>{{ emp_labels.get(field, field.replace('_', ' ').title()) }}</label>
+          {% if field == 'department' %}
+          <select name="department">
+            <option value="">Select Dept</option>
+            <option>Operator</option>
+            <option>Data</option>
+            <option>Ops&Data</option>
+            <option>Tech</option>
+            <option>Ops&Tech</option>
+            <option>Tech&Data</option>
+            <option>Back Team</option>
+          </select>
+          {% elif field == 'assigned_position' %}
+          <select name="assigned_position">
+            <option value="">Select Position</option>
+            <option>Manager</option>
+            <option>Team</option>
+          </select>
+          {% elif field == 'custom_position' %}
+          <input type="text" name="custom_position" placeholder="User custom position">
+          {% elif field == 'manager_code' %}
+          <input name="manager_code" value="{{ session.get('manager_code', '') }}" readonly
+            style="background: var(--background);">
+          {% elif field == 'emp_code' %}
+          <input type="text" name="emp_code" id="new_emp_code" required placeholder="MS-001" oninput="checkDuplicateCode(this.value)">
+          <span id="code-error" style="color: #ff4d4d; font-size: 0.75rem; display: none; margin-top: 0.25rem;">Employee code already exists.</span>
+          {% else %}
+          <input type="{{ 'date' if 'doj' in field or 'dob' in field else 'text' }}" name="{{ field }}" {% if field in
+            ['emp_name'] %}required{% endif %}>
+          {% endif %}
+        </div>
+        {% endif %}
+        {% endfor %}
+        <div style="grid-column: span 2; margin-top: 1rem;">
+          <button type="submit" id="submit-emp-btn" class="btn btn-primary" style="width: 100%; justify-content: center;">Add to
+            Team</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Update Side Panel -->
+  <div id="sidePanelOverlay" class="side-panel-overlay" onclick="closeSidePanel()"></div>
+  <div id="updateSidePanel" class="side-panel">
+    <div class="side-panel-header">
+      <h2 style="margin: 0; font-size: 1.25rem;">Update Team Profile</h2>
+      <span class="modal-close" onclick="closeSidePanel()" style="position: static; font-size: 2rem;">&times;</span>
+    </div>
+    <div class="side-panel-body">
+      <form action="{{ url_for('update_employee') }}" method="POST">
+        <input type="hidden" id="original_emp_code" name="original_emp_code">
+        {% for field in emp_columns %}
+        {% if field != 'profile_pic' %}
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label style="font-weight: 600; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase;">
+            {{ emp_labels.get(field, field.replace('_', ' ').title()) }}
+          </label>
+          {% if field == 'department' %}
+          <select id="update_department" name="department" style="width: 100%;">
+            <option value="">Select Dept</option>
+            <option>Operator</option>
+            <option>Data</option>
+            <option>Ops&Data</option>
+            <option>Tech</option>
+            <option>Ops&Tech</option>
+            <option>Tech&Data</option>
+            <option>Back Team</option>
+          </select>
+          {% elif field == 'assigned_position' %}
+          <select id="update_assigned_position" name="assigned_position">
+            <option value="">Select Position</option>
+            <option>Manager</option>
+            <option>Team</option>
+          </select>
+          {% elif field == 'custom_position' %}
+          <input type="text" id="update_custom_position" name="custom_position">
+          {% else %}
+          <input type="{{ 'date' if 'doj' in field or 'dob' in field else 'text' }}" id="update_{{ field }}"
+            name="{{ field }}">
+          {% endif %}
+        </div>
+        {% endif %}
+        {% endfor %}
+        <div style="margin-top: 2rem;">
+          <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 1rem;">
+            Save All Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='scripts/admin/employee.js') }}"></script>
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+  <script>
+    function normalizeEmploymentStatus(value) {
+      const normalized = (value || '').toString().trim().toLowerCase();
+      if (normalized === 'inactive') return 'Inactive';
+      if (normalized === 'active') return 'Active';
+      return '';
+    }
+
+    function normalizeEmployeeCode(value) {
+      const raw = (value || '').toString().trim().toUpperCase();
+      if (!raw) return '';
+      return raw.replace(/\d+/g, digits => {
+        const parsed = parseInt(digits, 10);
+        return Number.isNaN(parsed) ? digits : String(parsed);
+      });
+    }
+
+    function renderEmploymentStatusBadge(status) {
+      if (status === 'Active') {
+        return '<span style="display:inline-block;padding:0.25rem 0.5rem;border-radius:0.25rem;background:#2ecc71;color:#fff;font-size:0.75rem;">Active</span>';
+      }
+      if (status === 'Inactive') {
+        return '<span style="display:inline-block;padding:0.25rem 0.5rem;border-radius:0.25rem;background:#95a5a6;color:#fff;font-size:0.75rem;">Inactive</span>';
+      }
+      return '-';
+    }
+
+    function syncStatusFilterOptions(statuses) {
+      const statusFilter = document.getElementById('statusFilter');
+      if (!statusFilter) return;
+
+      const currentValue = statusFilter.value || 'Active';
+      const uniqueStatuses = Array.from(new Set(['Active', 'Inactive', ...((statuses || []).filter(Boolean))]));
+
+      statusFilter.innerHTML = '<option value="all">All Employees</option>' +
+        uniqueStatuses.map(status => `<option value="${status}">${status}</option>`).join('');
+
+      statusFilter.value = uniqueStatuses.includes(currentValue) || currentValue === 'all' ? currentValue : 'Active';
+    }
+
+    (function refreshWorkStatuses() {
+      async function load() {
+        try {
+          const res = await fetch('/manager/status/data', { cache: 'no-store' });
+          if (!res.ok) return;
+
+          const payload = await res.json();
+          const rows = payload.rows || [];
+          const uniqueStatuses = [];
+          const map = {};
+
+          rows.forEach(r => {
+            if (!r || r.emp_code === undefined) return;
+            const normalizedStatus = normalizeEmploymentStatus(r.status);
+            map[normalizeEmployeeCode(r.emp_code)] = normalizedStatus;
+            if (normalizedStatus && !uniqueStatuses.includes(normalizedStatus)) {
+              uniqueStatuses.push(normalizedStatus);
+            }
+          });
+
+          syncStatusFilterOptions(uniqueStatuses);
+
+          document.querySelectorAll('.status-badge').forEach(el => {
+            const code = normalizeEmployeeCode(el.dataset.emp);
+            const normalizedStatus = normalizeEmploymentStatus(map[code]);
+            const row = el.closest('tr');
+            el.dataset.status = normalizedStatus.toLowerCase();
+            if (row) row.dataset.status = normalizedStatus.toLowerCase();
+            el.innerHTML = renderEmploymentStatusBadge(normalizedStatus);
+          });
+
+          if (typeof window.applyEmployeeFilters === 'function') {
+            window.applyEmployeeFilters();
+          }
+        } catch (e) {
+          console.warn('Could not load team status data.', e);
+        }
+      }
+
+      window.refreshWorkStatusesLoad = load;
+      load();
+
+      try {
+        const bc = new BroadcastChannel('status-updates');
+        bc.addEventListener('message', () => load());
+      } catch (e) {
+        console.warn('BroadcastChannel unavailable for status updates.', e);
+      }
+
+      window.addEventListener('storage', (ev) => {
+        if (ev.key === 'status-updates') {
+          load();
+        }
+      });
+    })();
+
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    // Side panel toggle helpers
+    function openSidePanel() {
+      document.getElementById('updateSidePanel').classList.add('active');
+      document.getElementById('sidePanelOverlay').classList.add('active');
+    }
+
+    function closeSidePanel() {
+      document.getElementById('updateSidePanel').classList.remove('active');
+      document.getElementById('sidePanelOverlay').classList.remove('active');
+    }
+
+    // Combined search filtering matching the Admin panel logic in employee.js
+    document.addEventListener('DOMContentLoaded', function () {
+      const globalSearch = document.getElementById('globalSearch');
+      const viewFilter = document.getElementById('viewFilter');
+      const statusFilter = document.getElementById('statusFilter');
+      const table = document.querySelector('.employee-table');
+      const tbody = table.querySelector('tbody');
+
+      function applyFilters() {
+        const globalTerm = (globalSearch.value || '').trim().toLowerCase();
+        const viewTerm = viewFilter.value;
+        const statusTerm = (statusFilter.value || 'all').toLowerCase();
+
+        Array.from(tbody.rows).forEach(tr => {
+          if (tr.querySelector('td[colspan]')) return; // Skip "No records" row
+
+          const cells = Array.from(tr.cells);
+          const rowText = cells.map(c => c.textContent.toLowerCase()).join(' ');
+          const isChecked = tr.querySelector('input[type="checkbox"]').checked;
+          const rowStatus = (tr.dataset.status || '').trim().toLowerCase();
+
+          let show = rowText.includes(globalTerm);
+          if (show && viewTerm === 'selected' && !isChecked) show = false;
+          if (show && statusTerm !== 'all' && rowStatus !== statusTerm) show = false;
+
+          tr.style.display = show ? '' : 'none';
+        });
+      }
+
+      window.applyEmployeeFilters = applyFilters;
+      globalSearch.addEventListener('input', applyFilters);
+      viewFilter.addEventListener('change', applyFilters);
+      statusFilter.addEventListener('change', applyFilters);
+    });
+
+    function toggleAll(source) {
+      checkboxes = document.getElementsByName('selected[]');
+      for (var i = 0, n = checkboxes.length; i < n; i++) {
+        checkboxes[i].checked = source.checked;
+      }
+    }
+
+    function deleteSelected() {
+      const selected = document.querySelectorAll('input[name="selected[]"]:checked');
+      if (selected.length === 0) { alert('Please select at least one record.'); return; }
+      if (confirm('Are you sure you want to remove selected records?')) {
+        document.getElementById('deleteForm').submit();
+      }
+    }
+
+    document.querySelectorAll('.js-open-update').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const emp = JSON.parse(btn.dataset.emp);
+        document.getElementById('original_emp_code').value = emp.emp_code;
+        for (const key in emp) {
+          const input = document.getElementById('update_' + key);
+          if (input) {
+            let val = emp[key];
+
+            // Handle date formatting for <input type="date">
+            if (input.type === 'date' && val) {
+              try {
+                const d = new Date(val);
+                if (!isNaN(d.getTime())) {
+                  const yyyy = d.getFullYear();
+                  const mm = String(d.getMonth() + 1).padStart(2, '0');
+                  const dd = String(d.getDate()).padStart(2, '0');
+                  val = `${yyyy}-${mm}-${dd}`;
+                }
+              } catch (e) {
+                console.error("Date parse error for", key, val, e);
+              }
+            }
+
+            input.value = val || '';
+          }
+        }
+        openSidePanel();
+      });
+    });
+
+    function checkDuplicateCode(code) {
+      const errorSpan = document.getElementById('code-error');
+      const submitBtn = document.getElementById('submit-emp-btn');
+      if (!code.trim()) {
+        errorSpan.style.display = 'none';
+        submitBtn.disabled = false;
+        return;
+      }
+      fetch(`/api/check_emp_code?code=${encodeURIComponent(code.trim())}`)
+        .then(r => r.json())
+        .then(data => {
+          if (data.exists) {
+            errorSpan.style.display = 'block';
+            submitBtn.disabled = true;
+            submitBtn.style.opacity = '0.5';
+            submitBtn.style.cursor = 'not-allowed';
+          } else {
+            errorSpan.style.display = 'none';
+            submitBtn.disabled = false;
+            submitBtn.style.opacity = '1';
+            submitBtn.style.cursor = 'pointer';
+          }
+        })
+        .catch(err => console.error('Error checking code:', err));
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+        closeSidePanel();
+      }
+    });
+  </script>
+</body>
+
+</html>

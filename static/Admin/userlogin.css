@@ -1,0 +1,142 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+/* Base */
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  background-color: #f4f7fa;
+  color: #333;
+}
+
+/* Page container aligns with Admin pages that have a sidebar */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+/* Header */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.header h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: #27324a;
+}
+.header .back {
+  color: #4a69bd;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+.header .back:hover { text-decoration: underline; }
+
+/* Card */
+.card {
+  background: #fff;
+  border: 1px solid #e3e8ef;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.06);
+  padding: 12px;
+}
+
+/* Table */
+.table-wrap {
+  overflow: auto;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 900px;
+  font-size: 14px;
+  color: #27324a;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  background: #eef3ff;
+  color: #27324a;
+  text-align: left;
+  font-weight: 600;
+  letter-spacing: .01em;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 12px 14px;
+}
+
+.table tbody td {
+  border-bottom: 1px solid #eef1f5;
+  padding: 10px 14px;
+  vertical-align: middle;
+}
+
+.cell-input, .table select.cell-input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #d5dbea;
+  background: #fff;
+  color: #27324a;
+  outline: none;
+  transition: box-shadow .15s, border-color .15s;
+}
+
+.cell-input:focus, .table select.cell-input:focus {
+  border-color: #6c89ec;
+  box-shadow: 0 0 0 3px rgba(108,137,236,0.25);
+}
+
+/* Buttons */
+.actions { white-space: nowrap; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: #4a69bd;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform .05s ease, filter .2s ease;
+}
+.btn:hover { filter: brightness(1.05); }
+.btn:active { transform: translateY(1px); }
+
+.btn.danger {
+  background: #d9534f;
+}
+.btn.danger:hover { filter: brightness(1.05); }
+
+/* Utilities (match Admin look) */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: #6c89ec;
+}
+
+@media (max-width: 768px) {
+  .container { padding: 16px; }
+  .table { min-width: 720px; }
+  .header h1 { font-size: 18px; }
+}

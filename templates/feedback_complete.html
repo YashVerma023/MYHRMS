@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feedback Completion</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      background: var(--background, #f3f4f6);
+      font-family: Arial, sans-serif;
+    }
+
+    .result-card {
+      background: #fff;
+      max-width: 460px;
+      width: 90%;
+      padding: 2.5rem 2rem;
+      border-radius: 1rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+
+    .result-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+    }
+
+    .ok {
+      color: #10b981;
+    }
+
+    .err {
+      color: #ef4444;
+    }
+
+    .result-card h1 {
+      font-size: 1.25rem;
+      margin: 0 0 0.75rem;
+      color: #111827;
+    }
+
+    .result-card p {
+      color: #4b5563;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .home-link {
+      display: inline-block;
+      margin-top: 1.5rem;
+      padding: 0.6rem 1.25rem;
+      background: #3b82f6;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 0.5rem;
+      font-weight: 600;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="result-card">
+    <div class="result-icon {{ 'ok' if ok else 'err' }}">{{ '✓' if ok else '✕' }}</div>
+    <h1>{{ 'Feedback Completion' if ok else 'Action Failed' }}</h1>
+    <p>{{ message }}</p>
+    <a class="home-link" href="{{ url_for('home') }}">Go to HRMS</a>
+  </div>
+</body>
+
+</html>

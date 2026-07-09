@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Incentives</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <script defer src="{{ url_for('static', filename='scripts/incentive.js') }}"></script>
+  <style>
+    .page-header {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .incentive-controls {
+      display: flex;
+      align-items: flex-end;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+      background: white;
+      padding: 1.5rem;
+      border-radius: 1rem;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .control-group label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .control-group input,
+    .control-group select {
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      min-width: 140px;
+    }
+
+    .process-summary {
+      margin-bottom: 1rem;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+
+    .inline-error {
+      margin-bottom: 1rem;
+      padding: 0.85rem 1rem;
+      border-radius: 0.75rem;
+      border: 1px solid rgba(220, 38, 38, 0.2);
+      background: rgba(220, 38, 38, 0.08);
+      color: #b91c1c;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .amount-cell {
+      font-weight: 700;
+      color: var(--success);
+    }
+
+    .deduction-cell {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .negative-amount {
+      color: #dc2626;
+    }
+
+    .pending-policy-row {
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .pending-policy-cell {
+      color: #b45309;
+      font-weight: 700;
+    }
+
+    .download-option-actions {
+      display: grid;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+
+    .download-option-btn {
+      justify-content: center;
+      width: 100%;
+    }
+  </style>
+</head>
+
+<body
+  data-role="{{ session.get('role', 'user') }}"
+  data-current-year="{{ current_year }}"
+  data-current-month="{{ current_month_number }}"
+>
+  <div class="layout-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+            </path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('employee') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+            </path>
+          </svg>
+          Employees
+        </a>
+        <a href="{{ url_for('attendance') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+          </svg>
+          Attendance
+        </a>
+        <a href="{{ url_for('leave') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+            </path>
+          </svg>
+          Leave
+        </a>
+        <a href="{{ url_for('incentive') }}" class="nav-link active">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1">
+            </path>
+          </svg>
+          Incentives
+        </a>
+        <a href="{{ url_for('algo') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 17v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2m32-2v-2a4 4 0 00-4-4h-0.5a4 4 0 00-4 4v2m-16-6a4 4 0 100-8 4 4 0 000 8zm16 0a4 4 0 100-8 4 4 0 000 8z">
+            </path>
+          </svg>
+          Algo
+        </a>
+        <a href="{{ url_for('manage_requests') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"></path>
+          </svg>
+          Requests
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="page-header">
+        <div>
+          <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+            <h1>Incentive Management</h1>
+            {% include 'Admin/_company_picker.html' %}
+          </div>
+          <p style="color: var(--text-muted); font-size: 0.875rem;">Calculate and process monthly performance incentives
+          </p>
+        </div>
+        <div class="header-actions">
+          <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+          <button class="btn btn-secondary" id="downloadDetailedLog" type="button">Download Detailed Log</button>
+          <button class="btn btn-primary" id="uploadSheet">Upload Sheet</button>
+          <a href="{{ url_for('reddot_list', month=month, year=year) }}" class="btn btn-secondary">Red Dot List</a>
+        </div>
+      </header>
+
+      <div class="incentive-controls">
+        <div class="control-group">
+          <label>Year</label>
+          <select id="year" required>
+            <option value="">-- Select --</option>
+            {% for y in years %}
+            <option value="{{ y }}" {% if y==year|int %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="control-group">
+          <label>Month</label>
+          <select id="month" required>
+            <option value="">-- Select --</option>
+            {% for m in ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+            "October", "November", "December"] %}
+            <option value="{{ m }}" {% if m == month %}selected{% endif %}>{{ m }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label>Incentive Percentage</label>
+          <input type="number" id="incentivePercentage" min="0" step="0.01" placeholder="e.g. 1.5" required>
+        </div>
+
+        <div class="control-group">
+          <label>Number of Working Days</label>
+          <input type="number" id="workingDays" min="1" step="0.5" placeholder="e.g. 20" required>
+        </div>
+
+        <div class="control-group">
+          <label>Department</label>
+          <select id="departmentFilter">
+            <option value="all">All Departments</option>
+            {% for dept in departments %}
+            <option value="{{ dept }}">{{ dept }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <button class="btn btn-secondary" id="clearIncentive" type="button" style="height: 42px;">Clear</button>
+        <button class="btn btn-primary" id="processIncentive" style="height: 42px;">Process</button>
+        <button class="btn btn-secondary" id="saveIncentive" style="height: 42px;" disabled>Save</button>
+        <button class="btn btn-secondary" id="viewFull" style="height: 42px;">View Detailed Log</button>
+      </div>
+
+      <div class="table-container">
+        {% if future_period_error %}
+        <div class="inline-error">{{ future_period_error }}</div>
+        {% endif %}
+        <div id="processSummary" class="process-summary">
+          Enter an incentive percentage and click Process to generate the calculated preview.
+        </div>
+        <table id="incentivePreviewTable" class="employee-table">
+          <thead>
+            <tr>
+              <th>Employee Code</th>
+              <th>Employee Name</th>
+              <th>Payroll</th>
+              <th>DOJ</th>
+              <th>Policy</th>
+              <th>Input %</th>
+              <th>Rounded %</th>
+              <th>Incentive Amount</th>
+              <th>Red Dot Count</th>
+              <th>Red Dot Deduction</th>
+              <th>Absent Days</th>
+              <th>Absent Days &gt; 1.5</th>
+              <th>Incentive Deduction on Excess Leave</th>
+              <th id="previousIncentiveHeader">Previous Incentive({{ previous_incentive_month or month }})</th>
+              <th>Final Bonus Amount</th>
+              <th>NISM Certificate</th>
+              <th>Amount to Disburse</th>
+              <th id="carryForwardHeader">Carry Forward({{ carry_forward_month or month }})</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colspan="18" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                No processed incentive preview yet.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <!-- Download Options Modal -->
+  <div id="downloadOptionsModal" class="modal-overlay" style="display:none;">
+    <div class="modal-content" style="max-width: 460px;">
+      <button type="button" id="closeDownloadOptions" class="modal-close" aria-label="Close download options">&times;</button>
+      <h2 style="margin-bottom: 0.75rem;">Download Detailed Log</h2>
+      <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 0.75rem;">
+        Choose what you want to download for the selected year and month.
+      </p>
+      <div class="control-group" style="margin-bottom: 1rem;">
+        <label for="downloadStatusFilter">Employee Status</label>
+        <select id="downloadStatusFilter" style="padding: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--border); width: 100%;">
+          <option value="Active" selected>Active</option>
+          <option value="Inactive">Inactive</option>
+          <option value="all">All</option>
+        </select>
+      </div>
+      <div class="download-option-actions">
+        <button type="button" class="btn btn-primary download-option-btn" id="downloadFromCurrentMonth">
+          All months up to selected month
+        </button>
+        <button type="button" class="btn btn-secondary download-option-btn" id="downloadCurrentMonthOnly">
+          Only selected month
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Modal -->
+  <div id="uploadModal" class="modal-overlay" style="display:none;">
+    <div class="modal-content" style="max-width: 450px;">
+      <span id="uploadModalClose" class="modal-close">&times;</span>
+      <h2 style="margin-bottom: 1rem;">Upload Incentives</h2>
+      <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 2rem;">Upload the .xlsx sheet containing
+        calculated incentives.</p>
+      <form id="uploadForm" action="{{ url_for('upload_incentive_admin') }}" enctype="multipart/form-data"
+        method="post">
+        <div class="form-group"
+          style="margin-bottom: 1.5rem; padding: 2rem; border: 2px dashed var(--border); border-radius: 1rem; text-align: center;">
+          <input type="file" name="incentive_file" id="file-input" accept=".xlsx" required style="display: none;">
+          <label for="file-input" style="cursor: pointer;">
+            <div style="font-size: 2rem; margin-bottom: 0.5rem;">Excel Icons</div>
+            <div style="font-weight: 600;">Choose File</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">or drag and drop here</div>
+          </label>
+          <div id="file-name" style="margin-top: 1rem; font-size: 0.875rem; color: var(--primary); font-weight: 500;">
+          </div>
+        </div>
+        <div style="display: flex; gap: 1rem;">
+          <a href="{{ url_for('download_incentive_template') }}" class="btn btn-secondary"
+            style="flex: 1; justify-content: center;">Template</a>
+          <button type="submit" class="btn btn-primary" style="flex: 1; justify-content: center;">Upload Now</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Modal logic (to supplement incentive.js if needed)
+    const modal = document.getElementById('uploadModal');
+    const btn = document.getElementById('uploadSheet');
+    const close = document.getElementById('uploadModalClose');
+
+    btn.onclick = () => modal.style.display = 'flex';
+    close.onclick = () => modal.style.display = 'none';
+
+    const fileInput = document.getElementById('file-input');
+    const fileNameDisp = document.getElementById('file-name');
+    fileInput.onchange = () => {
+      fileNameDisp.textContent = fileInput.files[0].name;
+    };
+
+    window.onclick = (event) => { if (event.target == modal) modal.style.display = 'none'; }
+  </script>
+
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Earning Insights</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    .insight-card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+      margin-top: 2rem;
+    }
+
+    .insight-link-card {
+      display: block;
+      color: inherit;
+      text-decoration: none;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .insight-link-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .insight-link-card h2 {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 700;
+    }
+
+    .accent-yellow {
+      border-top: 4px solid var(--warning);
+    }
+
+    .accent-green {
+      border-top: 4px solid var(--success);
+    }
+  </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+  <div class="layout-wrapper">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">Dashboard</a>
+        <a href="{{ url_for('employee') }}" class="nav-link">My Profile</a>
+        <a href="{{ url_for('uattendance') }}" class="nav-link">My Attendance</a>
+        <a href="{{ url_for('uleave') }}" class="nav-link">Leave Request</a>
+        <a href="{{ url_for('uinsight') }}" class="nav-link active">My Insights</a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">Logout</a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-header">
+        <div>
+          <h1>Earning Insights</h1>
+        </div>
+        <div class="header-actions" style="margin-left:auto;">
+          <a href="{{ back_url or url_for('dashboard') }}" class="btn btn-secondary">← Back</a>
+        </div>
+      </header>
+
+      <div class="insight-card-grid">
+        <a class="insight-link-card accent-yellow" href="{{ url_for('user_incentive_details') }}">
+          <h2>Incentive Management</h2>
+        </a>
+        <a class="insight-link-card accent-green" href="{{ url_for('user_algo_details') }}">
+          <h2>Algo Management</h2>
+        </a>
+      </div>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

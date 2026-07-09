@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My HRMS - Status Management</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+    <style>
+        .table-drag-wrapper td input,
+        .table-drag-wrapper td select {
+            padding: 0.35rem 0.5rem;
+            border: 1px solid var(--border);
+            border-radius: 0.375rem;
+            width: 100%;
+            font-size: 0.875rem;
+        }
+
+        .table-drag-wrapper td input[readonly] {
+            background: var(--background);
+            border-color: transparent;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+    <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="layout-wrapper">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>My HRMS</h2>
+            </div>
+            <nav>
+                <a href="{{ url_for('dashboard') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+                        </path>
+                    </svg>
+                    Dashboard
+                </a>
+                <a href="{{ url_for('employee') }}" class="nav-link active">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+                        </path>
+                    </svg>
+                    My Employees
+                </a>
+                <a href="{{ url_for('attendance') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                    Attendance
+                </a>
+                <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+                <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                        </path>
+                    </svg>
+                    Logout
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="page-header">
+                <div style="display: flex; align-items: center;">
+                    <button class="mobile-toggle" onclick="toggleSidebar()">
+                        <svg style="width:24px;height:24px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 6h16M4 12h16m-7 6h7"></path>
+                        </svg>
+                    </button>
+                    <div>
+                        <h1>Team Lifecycle Management</h1>
+                        <p style="color: var(--text-muted); font-size: 0.875rem;">Manage employee activity status and
+                            final reporting details.</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+                    <div class="header-filter-form">
+                        <input type="text" id="statusSearch" class="search-input" placeholder="Search team members...">
+                        <button class="btn btn-primary" onclick="saveStatusChanges()">Save All Changes</button>
+                        <button class="btn btn-danger" id="deleteBtn" onclick="confirmDelete()" disabled>Delete
+                            Selected</button>
+                    </div>
+                </div>
+            </header>
+
+            <div class="employee-controls" style="margin-bottom: 1.5rem;">
+                <input type="text" id="statusSearch" class="search-input" placeholder="Search team members..."
+                    style="max-width: 400px; width: 100%;">
+            </div>
+
+            <div id="banner" class="toast"
+                style="display:none; position: static; margin-bottom: 1.5rem; max-width: none;"></div>
+
+            <div class="table-drag-wrapper">
+                <table class="employee-table" id="statusTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px; text-align: center;">
+                                <input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)">
+                            </th>
+                            <th>Employee Code</th>
+                            <th>Employee Name</th>
+                            <th>DOJ</th>
+                            <th>C_DOJ</th>
+                            <th>Reporting L_DOJ</th>
+                            <th style="width: 180px;">Current Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="7" style="text-align:center; padding: 4rem;">Initializing portal...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+
+    <script>
+        let CHANGES = {};
+        let SELECTED_WORKERS = new Set();
+
+        function showBanner(kind, msg) {
+            const b = document.getElementById('banner');
+            b.textContent = msg;
+            b.className = `toast ${kind}`;
+            b.style.display = 'block';
+            b.style.borderLeftColor = (kind === 'ok') ? 'var(--success)' : (kind === 'error' ? 'var(--danger)' : 'var(--warning)');
+            setTimeout(() => b.style.display = 'none', 4000);
+        }
+
+        function toggleSelectAll(master) {
+            const checkboxes = document.querySelectorAll('.row-checkbox');
+            SELECTED_WORKERS.clear();
+            checkboxes.forEach(cb => {
+                cb.checked = master.checked;
+                if (master.checked) {
+                    const code = cb.closest('tr').getAttribute('data-emp');
+                    SELECTED_WORKERS.add(code);
+                }
+            });
+            updateDeleteButton();
+        }
+
+        function toggleRowSelection(cb) {
+            const code = cb.closest('tr').getAttribute('data-emp');
+            if (cb.checked) {
+                SELECTED_WORKERS.add(code);
+            } else {
+                SELECTED_WORKERS.delete(code);
+            }
+            updateDeleteButton();
+
+            // Sync master checkbox
+            const master = document.getElementById('selectAll');
+            const allChecked = document.querySelectorAll('.row-checkbox:checked').length === document.querySelectorAll('.row-checkbox').length;
+            master.checked = allChecked;
+        }
+
+        function updateDeleteButton() {
+            const btn = document.getElementById('deleteBtn');
+            btn.disabled = SELECTED_WORKERS.size === 0;
+            btn.textContent = SELECTED_WORKERS.size > 0 ? `Delete Selected (${SELECTED_WORKERS.size})` : 'Delete Selected';
+        }
+
+        async function confirmDelete() {
+            if (SELECTED_WORKERS.size === 0) return;
+
+            if (confirm(`Are you sure you want to delete the selected ${SELECTED_WORKERS.size} user(s)? This action cannot be undone.`)) {
+                try {
+                    const res = await fetch('/manager/status/delete', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ emp_codes: Array.from(SELECTED_WORKERS) })
+                    });
+                    const payload = await res.json();
+                    if (res.ok && payload.success) {
+                        showBanner('ok', payload.message);
+                        SELECTED_WORKERS.clear();
+                        updateDeleteButton();
+                        document.getElementById('selectAll').checked = false;
+                        setTimeout(loadTable, 1000);
+                    } else {
+                        showBanner('error', 'Delete error: ' + (payload.error || 'Check logs'));
+                    }
+                } catch (e) {
+                    showBanner('error', 'Communication failed with server.');
+                }
+            }
+        }
+
+        function formatDateDisplay(v) {
+            if (!v) return '-';
+            const d = String(v).split('T')[0];
+            const p = d.split('-');
+            if (p.length !== 3) return d;
+            return `${p[2]}/${p[1]}/${p[0]}`;
+        }
+
+        document.addEventListener('change', (e) => {
+            const row = e.target.closest('tr[data-emp]');
+            if (!row) return;
+            const code = row.getAttribute('data-emp');
+
+            if (e.target.classList.contains('row-checkbox')) {
+                toggleRowSelection(e.target);
+                return;
+            }
+
+            if (!CHANGES[code]) CHANGES[code] = { emp_code: code };
+
+            if (e.target.classList.contains('fld-ldoj')) CHANGES[code].l_doj = e.target.value || null;
+            if (e.target.classList.contains('status-dd')) { CHANGES[code].status = e.target.value; }
+        });
+
+        async function loadTable() {
+            const tbody = document.querySelector('#statusTable tbody');
+            CHANGES = {};
+            try {
+                const res = await fetch('/manager/status/data');
+                const payload = await res.json();
+                const rows = payload.rows || [];
+
+                if (!rows.length) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 4rem;">No team data available.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = rows.map(r => {
+                    const isSelected = SELECTED_WORKERS.has(r.emp_code);
+                    return `
+                        <tr data-emp="${r.emp_code}" class="${isSelected ? 'selected-row' : ''}">
+                            <td style="text-align: center;">
+                                <input type="checkbox" class="row-checkbox" ${isSelected ? 'checked' : ''}>
+                            </td>
+                            <td style="font-family: monospace; font-weight: 600;"><input type="text" value="${r.emp_code}" readonly></td>
+                            <td><input type="text" value="${r.emp_name}" readonly></td>
+                            <td>
+                                <div style="font-size: 0.875rem;">${formatDateDisplay(r.doj)}</div>
+                                <input type="hidden" value="${r.doj ? r.doj.slice(0, 10) : ''}">
+                            </td>
+                            <td>
+                                <div style="font-size: 0.875rem;">${formatDateDisplay(r.c_doj)}</div>
+                                <input type="hidden" value="${r.c_doj ? r.c_doj.slice(0, 10) : ''}">
+                            </td>
+                            <td><input type="date" class="fld-ldoj" value="${r.l_doj ? r.l_doj.slice(0, 10) : ''}"></td>
+                            <td>
+                                <select class="status-dd">
+                                    <option value="Active" ${r.status !== 'Inactive' ? 'selected' : ''}>Active</option>
+                                    <option value="Inactive" ${r.status === 'Inactive' ? 'selected' : ''}>Inactive</option>
+                                </select>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (e) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color: var(--danger);">Network error.</td></tr>'; }
+        }
+
+        async function saveStatusChanges() {
+            const rows = Object.values(CHANGES);
+            if (!rows.length) { showBanner('warn', 'No changes detected.'); return; }
+            try {
+                const res = await fetch('/manager/status/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ rows })
+                });
+                const payload = await res.json();
+                if (res.ok && payload.status === 'ok') {
+                    showBanner('ok', 'Lifecycle statuses updated successfully.');
+                    loadTable();
+                    try {
+                        const bc = new BroadcastChannel('status-updates');
+                        bc.postMessage({ type: 'updated', time: Date.now() });
+                        bc.close();
+                    } catch (e) { console.warn('BroadcastChannel not available', e); }
+                    try { localStorage.setItem('status-updates', Date.now().toString()); } catch (e) { /* ignore */ }
+                } else { showBanner('error', payload.error || 'Update failed.'); }
+            } catch (e) { showBanner('error', 'Connectivity issue.'); }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTable();
+            const statusSearch = document.getElementById('statusSearch');
+            statusSearch.addEventListener('input', () => {
+                const term = statusSearch.value.toLowerCase();
+                document.querySelectorAll('#statusTable tbody tr').forEach(tr => {
+                    const txt = tr.textContent.toLowerCase();
+                    tr.style.display = txt.includes(term) ? '' : 'none';
+                });
+            });
+        });
+    </script>
+</body>
+
+</html>

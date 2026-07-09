@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Base Salary</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    .table-container td input {
+      padding: 0.35rem 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 0.375rem;
+      width: 120px;
+      font-weight: 500;
+    }
+
+    .table-container td input:focus {
+      border-color: var(--primary);
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+    }
+  </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+  <div class="layout-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+            </path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('employee') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+            </path>
+          </svg>
+          Employees
+        </a>
+        <a href="{{ url_for('salary') }}" class="nav-link active">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z">
+            </path>
+          </svg>
+          Salary
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="page-header">
+        <div>
+          <h1>Base Salary Records</h1>
+          <p style="color: var(--text-muted); font-size: 0.875rem;">Manage standard base salaries across all employees
+          </p>
+        </div>
+        <div class="header-actions">
+          <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+          <button id="refresh-btn" class="btn btn-secondary">🔄 Refresh All</button>
+          <a href="{{ url_for('salary') }}" class="btn btn-secondary">← Back</a>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div id="flash-container" class="toast-container" style="position: static; margin-bottom: 1.5rem;">
+        {% for category, message in messages %}
+        <div class="toast"
+          style="border-left-color: {% if category == 'error' %}var(--danger){% else %}var(--success){% endif %}; max-width: none;">
+          {{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+
+      <div id="refresh-success" class="toast"
+        style="display:none; position: static; margin-bottom: 1.5rem; border-left-color: var(--success); max-width: none;">
+      </div>
+
+      <div class="table-container" style="max-width: 800px; margin: 0 auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Employee Name</th>
+              <th>Base Salary (₹)</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if salary_data %}
+            {% for row in salary_data %}
+            <tr>
+              <td style="font-family: monospace; font-weight: 600;">{{ row.emp_code }}</td>
+              <td>{{ row.emp_name }}</td>
+              <form method="POST" action="{{ url_for('update_base_salary', emp_code=row.emp_code) }}">
+                <td>
+                  <input type="number" name="base_salary" value="{{ row.base_salary }}" required>
+                </td>
+                <td style="text-align: right;">
+                  <button type="submit" class="btn btn-primary"
+                    style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">Update</button>
+                </td>
+              </form>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr>
+              <td colspan="4" style="text-align: center; padding: 3rem; color: var(--text-muted);">No base salary
+                records found.</td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.getElementById('refresh-btn').addEventListener('click', function () {
+      fetch('{{ url_for("init_b_salary") }}', {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' }
+      })
+        .then(response => response.json())
+        .then(data => {
+          const successBox = document.getElementById('refresh-success');
+          successBox.innerText = '✅ ' + data.message;
+          successBox.innerText = '✅ ' + data.message;
+          successBox.style.display = 'block';
+          setTimeout(() => {
+            successBox.style.display = 'none';
+            location.reload();
+          }, 1500);
+        })
+        .catch(err => alert("❌ Operation failed."));
+        .catch(err => alert("❌ Operation failed."));
+    });
+
+    setTimeout(() => {
+      const flash = document.getElementById('flash-container');
+      if (flash) flash.style.display = 'none';
+    }, 3000);
+  </script>
+
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

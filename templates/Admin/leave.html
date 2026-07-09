@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Leave Management</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    .status-badge {
+      padding: 0.25rem 0.625rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .badge-pending {
+      background-color: #fef3c7;
+      color: #92400e;
+    }
+
+    .badge-approved {
+      background-color: #d1fae5;
+      color: #065f46;
+    }
+
+    .badge-rejected {
+      background-color: #ef4444;
+      color: white;
+    }
+
+    .section-title {
+      font-size: 1.125rem;
+      font-weight: 600;
+      margin: 2rem 0 1rem 0;
+      color: var(--text-main);
+    }
+
+    .action-flex {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .remark-cell {
+      min-width: 220px;
+    }
+
+    .remark-field {
+      width: 100%;
+      min-width: 180px;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.85rem;
+      color: var(--text-main);
+      background: #fff;
+    }
+
+    .remark-preview {
+      margin-bottom: 0.4rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .remark-preview-label {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .status-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      align-items: flex-start;
+    }
+
+    .month-tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      padding: 0.5rem;
+      background: rgba(0, 0, 0, 0.02);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+
+    .month-tab {
+      padding: 0.6rem 1.25rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.3s;
+      font-size: 0.875rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .month-tab:hover {
+      color: var(--primary);
+      background: rgba(59, 130, 246, 0.05);
+    }
+
+    .month-tab.active {
+      background: white;
+      color: var(--primary);
+      border-color: rgba(59, 130, 246, 0.2);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+  </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <div class="layout-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+            </path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('employee') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+            </path>
+          </svg>
+          Employees
+        </a>
+        <a href="{{ url_for('attendance') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+          </svg>
+          Attendance
+        </a>
+        <a href="{{ url_for('leave') }}" class="nav-link active">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+            </path>
+          </svg>
+          Leave
+        </a>
+        <a href="{{ url_for('incentive') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1">
+            </path>
+          </svg>
+          Incentive
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="page-header">
+        <div style="display: flex; align-items: center;">
+          <button class="mobile-toggle" onclick="toggleSidebar()">
+            <svg style="width:24px;height:24px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+            </svg>
+          </button>
+          <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+            <h1>Leave Management</h1>
+            {% include 'Admin/_company_picker.html' %}
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+          {% if not request.args.get('view') %}
+          <button onclick="showAllHistory()" class="btn btn-secondary">History</button>
+          {% endif %}
+          <a href="{{ url_for('check_balance') }}" class="btn btn-secondary">Check Balances</a>
+        </div>
+      </header>
+
+      {% with messages=get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      {% for category, message in messages %}
+      <div class="toast"
+        style="border-left-color: {% if category == 'error' %}var(--danger){% else %}var(--success){% endif %};">
+        {{ message }}
+      </div>
+      {% endfor %}
+      {% endif %}
+      {% endwith %}
+      {% if not request.args.get('view') %}
+      <div id="monthTabsContainer" class="month-tabs">
+        <!-- Tabs will be generated by JS -->
+      </div>
+      {% endif %}
+
+      {% if request.args.get('view') != 'current_leave' %}
+      <h3 class="section-title" id="pending-applications">Pending Applications</h3>
+
+      <div class="table-drag-wrapper">
+        <table class="employee-table" data-skip-month-filter="true">
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Applied Date</th>
+              <th>Date Range</th>
+              <th>Type</th>
+              <th>Reason</th>
+              <th>Approved By / Rejected By</th>
+              <th>Remarks</th>
+              <th style="text-align: right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if pending_leaves %}
+            {% for leave in pending_leaves %}
+            <tr data-from-date="{{ leave.from_date.strftime('%Y-%m-%d') }}">
+              <td>
+                <div style="font-weight: 600;">{{ leave.emp_name }}</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">{{ leave.emp_code }}</div>
+              </td>
+              <td>{{ leave.applied_on.strftime('%d/%m/%Y') if leave.applied_on else '-' }}</td>
+              <td>
+                <div>{{ leave.from_date.strftime('%d/%m/%Y') }} - {{ leave.to_date.strftime('%d/%m/%Y') }}</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">{{ (leave.to_date - leave.from_date).days
+                  +
+                  1
+                  }} day(s) · {{ leave.day_type }}</div>
+              </td>
+              <td><span class="status-badge" style="background: var(--background);">{{ leave.leave_type }}</span>
+              </td>
+              <td class="cell-wrap" title="{{ leave.reason }}">
+                {{ leave.reason }}
+              </td>
+              <td style="font-size: 0.85rem; color: var(--text-main); font-weight: 500;">
+                {{ leave.approver_display }}
+              </td>
+              <td class="remark-cell cell-wrap">
+                {% if leave.manager_remark %}
+                <div class="remark-preview"><span class="remark-preview-label">{{ leave.manager_name or 'Manager' }}:</span> {{ leave.manager_remark }}</div>
+                {% endif %}
+                {% if leave.admin_remark %}
+                <div class="remark-preview"><span class="remark-preview-label">Admin:</span> {{ leave.admin_remark }}</div>
+                {% endif %}
+                {% if not leave.manager_remark and not leave.admin_remark and leave.display_remark and leave.display_remark != '-' %}
+                <div class="remark-preview"><span class="remark-preview-label">Remark:</span> {{ leave.display_remark }}</div>
+                {% endif %}
+                <input type="text" class="remark-field row-remark-input" placeholder="Enter remark (optional)">
+              </td>
+              <td style="text-align: right;">
+                <div class="action-flex" style="justify-content: flex-end;">
+                  <form method="POST" action="{{ url_for('leave_action', leave_id=leave.id, action='approve') }}"
+                    class="leave-ajax-form">
+                    <input type="hidden" name="remark">
+                    <button type="submit" class="btn btn-primary"
+                      style="padding: 0.4rem 0.75rem; font-size: 0.75rem;">Approve</button>
+                  </form>
+                  <form method="POST" action="{{ url_for('leave_action', leave_id=leave.id, action='reject') }}"
+                    class="leave-ajax-form">
+                    <input type="hidden" name="remark">
+                    <button type="submit" class="btn btn-secondary"
+                      style="padding: 0.4rem 0.75rem; font-size: 0.75rem; color: var(--danger);">Reject</button>
+                  </form>
+                  <form method="POST" action="{{ url_for('leave_cancel', leave_id=leave.id) }}" class="leave-cancel-form">
+                    <input type="hidden" name="remark">
+                    <button type="submit" class="btn btn-danger" style="padding: 0.4rem 0.75rem; font-size: 0.75rem;">Cancel</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr>
+              <td colspan="8" style="text-align: center; padding: 2rem; color: var(--text-muted);">No pending
+                applications to review.</td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+
+      {% if request.args.get('view') != 'pending' %}
+      <h3 class="section-title" id="leave-summary" style="font-weight:700;">Approved / Rejected Leaves</h3>
+      <div class="table-drag-wrapper">
+        <table class="employee-table">
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Leave Type</th>
+              <th>Applied Date</th>
+              <th>From</th>
+              <th>To</th>
+              <th>Days</th>
+              <th>Approved By / Rejected By</th>
+              <th>Status</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if leave_summary %}
+            {% for leave in leave_summary %}
+            <tr data-from-date="{{ leave.from_date.strftime('%Y-%m-%d') }}">
+              <td style="font-weight: 600; white-space: nowrap;">{{ leave.emp_name }}</td>
+              <td>{{ leave.leave_type }}</td>
+              <td>{{ leave.applied_on.strftime('%d/%m/%Y') if leave.applied_on else '-' }}</td>
+              <td>{{ leave.from_date.strftime('%d/%m/%Y') }}</td>
+              <td>{{ leave.to_date.strftime('%d/%m/%Y') }}</td>
+              <td>{{ (leave.to_date - leave.from_date).days + 1 }}</td>
+              <td><span style="font-size: 0.85rem; color: var(--text-muted);">{{ leave.approver_display }}</span></td>
+              <td>
+                <div class="status-cell">
+                  <span class="status-badge badge-{{ leave.status.lower() }}">{{ leave.status }}</span>
+                  {% if leave.admin_action and leave.admin_action != 'Pending' %}
+                  <form method="POST" action="{{ url_for('leave_revoke', leave_id=leave.id) }}" class="leave-revoke-form">
+                    <button type="submit" class="btn btn-secondary" style="padding: 0.35rem 0.7rem; font-size: 0.75rem;">Revoke</button>
+                  </form>
+                  {% endif %}
+                </div>
+              </td>
+              <td class="cell-wrap">{{ leave.display_remark or '-' }}</td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr>
+              <td colspan="9" style="text-align:center; padding: 2rem; color: var(--text-muted);">No upcoming records.
+              </td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </main>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebar-overlay');
+      sidebar.classList.toggle('active');
+      overlay.classList.toggle('active');
+    }
+
+    // AJAX handle for leave actions
+    document.querySelectorAll('.leave-ajax-form').forEach(form => {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const row = form.closest('tr');
+        const remarkInput = row ? row.querySelector('.row-remark-input') : null;
+        const hiddenRemark = form.querySelector('input[name="remark"]');
+        if (hiddenRemark) hiddenRemark.value = remarkInput ? remarkInput.value.trim() : '';
+        const btn = form.querySelector('button');
+        btn.disabled = true;
+        btn.textContent = '...';
+
+        try {
+          const res = await fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          });
+          if (res.ok) window.location.reload();
+          else alert('Action failed');
+        } catch (err) {
+          alert('Network error');
+          btn.disabled = false;
+          btn.textContent = 'Retry';
+        }
+      });
+    });
+
+    // AJAX handle for cancel actions from Admin table
+    document.querySelectorAll('.leave-cancel-form').forEach(form => {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const row = form.closest('tr');
+        const remarkInput = row ? row.querySelector('.row-remark-input') : null;
+        const hiddenRemark = form.querySelector('input[name="remark"]');
+        if (hiddenRemark) hiddenRemark.value = remarkInput ? remarkInput.value.trim() : '';
+        const btn = form.querySelector('button');
+        btn.disabled = true;
+        btn.textContent = '...';
+
+        try {
+          const res = await fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          });
+          if (res.ok) window.location.reload();
+          else alert('Cancel failed');
+        } catch (err) {
+          alert('Network error');
+          btn.disabled = false;
+          btn.textContent = 'Retry';
+        }
+      });
+    });
+
+    document.querySelectorAll('.leave-revoke-form').forEach(form => {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = form.querySelector('button');
+        btn.disabled = true;
+        btn.textContent = '...';
+
+        try {
+          const res = await fetch(form.action, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          });
+          if (res.ok) window.location.reload();
+          else alert('Revoke failed');
+        } catch (err) {
+          alert('Network error');
+          btn.disabled = false;
+          btn.textContent = 'Revoke';
+        }
+      });
+    });
+
+    // Auto-hide toast
+    setTimeout(() => {
+      document.querySelectorAll('.toast').forEach(t => t.style.display = 'none');
+    }, 3000);
+
+    // Monthly Filtering Logic
+    function generateMonthTabs() {
+      const container = document.getElementById('monthTabsContainer');
+      if (!container) return;
+
+      const monthEntries = [];
+      const now = new Date();
+      for (let i = -2; i <= 2; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+        monthEntries.push({
+          year: d.getFullYear(),
+          month: d.getMonth(),
+          label: d.toLocaleString('default', { month: 'short', year: 'numeric' })
+        });
+      }
+
+      const currM = now.getMonth();
+      const currY = now.getFullYear();
+      let defaultIdx = monthEntries.findIndex(m => m.month === currM && m.year === currY);
+      if (defaultIdx === -1) defaultIdx = 0;
+
+      container.innerHTML = monthEntries.map((m, idx) => `
+        <button class="month-tab ${idx === defaultIdx ? 'active' : ''}" 
+                onclick="filterByMonth(${m.month}, ${m.year}, this)">
+          ${m.label}
+        </button>
+      `).join('');
+
+      if (monthEntries.length) {
+        filterByMonth(monthEntries[defaultIdx].month, monthEntries[defaultIdx].year, container.querySelectorAll('.month-tab')[defaultIdx]);
+      }
+    }
+
+    function filterByMonth(month, year, tabBtn) {
+      document.querySelectorAll('.month-tab').forEach(t => t.classList.remove('active'));
+      tabBtn.classList.add('active');
+
+      const tables = document.querySelectorAll('.employee-table:not([data-skip-month-filter="true"])');
+      tables.forEach(table => {
+        const rows = table.querySelectorAll('tbody tr');
+        let foundAny = false;
+
+        rows.forEach(row => {
+          if (row.classList.contains('no-records')) {
+            row.remove();
+            return;
+          }
+
+          const fromDateValue = row.getAttribute('data-from-date');
+          if (!fromDateValue) return;
+
+          const dateObj = new Date(fromDateValue);
+          if (isNaN(dateObj)) return;
+
+          const m = dateObj.getMonth();
+          const y = dateObj.getFullYear();
+
+          if (m === month && y === year) {
+            row.style.display = '';
+            foundAny = true;
+          } else {
+            row.style.display = 'none';
+          }
+        });
+
+        if (!foundAny && rows.length > 0) {
+          const tbody = table.querySelector('tbody');
+          const noRecordRow = document.createElement('tr');
+          noRecordRow.className = 'no-records';
+          const colCount = table.querySelectorAll('thead th').length;
+          noRecordRow.innerHTML = `<td colspan="${colCount}" style="text-align: center; padding: 2rem; color: var(--text-muted);">No records found for this month.</td>`;
+          tbody.appendChild(noRecordRow);
+        }
+      });
+    }
+
+    function showAllHistory() {
+      document.querySelectorAll('.month-tab').forEach(t => t.classList.remove('active'));
+      const tables = document.querySelectorAll('.employee-table');
+      tables.forEach(table => {
+        table.querySelectorAll('tbody tr').forEach(row => {
+          if (row.classList.contains('no-records')) row.remove();
+          else row.style.display = '';
+        });
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', generateMonthTabs);
+  </script>
+
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

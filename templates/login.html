@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HRMS - Welcome Back</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    body {
+      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      background: white;
+      padding: 3rem;
+      border-radius: 1.5rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+    }
+
+    .brand-logo {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .brand-logo h1 {
+      color: var(--primary);
+      font-size: 2rem;
+      letter-spacing: -0.025em;
+      margin-bottom: 0.5rem;
+    }
+
+    .brand-logo p {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+
+    .flash-message {
+      background-color: #fef2f2;
+      color: #b91c1c;
+      padding: 1rem;
+      border-radius: 0.75rem;
+      margin-bottom: 1.5rem;
+      font-size: 0.875rem;
+      border: 1px solid #fee2e2;
+      text-align: center;
+    }
+
+    .password-container {
+      position: relative;
+    }
+
+    .toggle-btn {
+      position: absolute;
+      right: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+
+    .login-options {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+      font-size: 0.875rem;
+    }
+
+    .login-options label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .login-options a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .login-options a:hover {
+      text-decoration: underline;
+    }
+
+    .btn-full {
+      width: 100%;
+      justify-content: center;
+      padding: 0.875rem;
+      font-size: 1rem;
+    }
+
+    .footer-text {
+      text-align: center;
+      margin-top: 2rem;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="login-card">
+    <div class="brand-logo">
+      <h1>My HRMS</h1>
+      <p>Modern Human Resource Management System</p>
+    </div>
+
+    {% with messages=get_flashed_messages(category_filter=['error', 'success']) %}
+    {% if messages %}
+    <div class="flash-message">{{ messages.0 }}</div>
+    {% endif %}
+    {% endwith %}
+
+    <form id="loginForm" name="login" action="{{ url_for('auth.login') }}" method="POST" autocomplete="on">
+      <div class="form-group">
+        <label for="username">Email address</label>
+        <input type="email" id="username" name="username" placeholder="name@company.com" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" aria-label="Email address" required>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="password-container">
+          <input type="password" id="password" name="password" placeholder="••••••••" autocomplete="current-password" aria-label="Password" required>
+          <button type="button" class="toggle-btn" onclick="toggleVisibility()">👁️</button>
+        </div>
+      </div>
+
+      <div class="login-options">
+        <label>
+          <input type="checkbox" name="remember" style="width: auto;"> Remember me
+        </label>
+        <a href="{{ url_for('auth.reset_password') }}">Forgot password?</a>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full">Sign in to Portal</button>
+    </form>
+
+    <p class="footer-text">&copy; 2026 My HRMS. All rights reserved.</p>
+  </div>
+
+  <script>
+    function toggleVisibility() {
+      const passwordField = document.getElementById("password");
+      const toggleBtn = document.querySelector(".toggle-btn");
+      if (passwordField.type === "password") {
+        passwordField.type = "text";
+        toggleBtn.textContent = "🙈";
+      } else {
+        passwordField.type = "password";
+        toggleBtn.textContent = "👁️";
+      }
+    }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <style>
+        /* Container styles */
+        .toast-container.fixed {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+        }
+
+        .toast-container.anchored {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 9999;
+        }
+
+        /* Toast styles */
+        .toast {
+            padding: 14px 20px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 15px;
+            font-weight: 500;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .1);
+            animation: fadein .5s ease, fadeout .5s ease 3s forwards;
+        }
+
+        .toast.success {
+            background: #28a745;
+        }
+
+        .toast.error {
+            background: #dc3545;
+        }
+
+        .toast.warning {
+            background: #ffc107;
+            color: #333;
+        }
+
+        @keyframes fadein {
+            from {
+                opacity: 0;
+                transform: translateY(-10px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        @keyframes fadeout {
+            from {
+                opacity: 1
+            }
+
+            to {
+                opacity: 0;
+                transform: translateY(-10px)
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <script>
+        (function () {
+            function ensureContainer(opts) {
+                const parent = document.querySelector(opts?.within) || document.body;
+                // if toasts should live inside a section, make that section position:relative
+                if (parent !== document.body && getComputedStyle(parent).position === 'static') {
+                    parent.style.position = 'relative';
+                }
+                let container = parent.querySelector(':scope > .toast-container');
+                if (!container) {
+                    container = document.createElement('div');
+                    container.className = 'toast-container ' + (parent === document.body ? 'fixed' : 'anchored');
+                    parent.appendChild(container);
+                }
+                return container;
+            }
+
+            window.showToast = function (category, message, opts) {
+                const container = ensureContainer(opts);
+                const t = document.createElement('div');
+                t.className = 'toast ' + (category || 'success');
+                t.textContent = message;
+                container.appendChild(t);
+                setTimeout(() => t.remove(), 3500);
+            };
+
+            // Expect pairs like: [["success","Saved"],["error","Oops"]]
+            window.flashFromServer = function (pairs, opts) {
+                (pairs || []).forEach(([cat, msg]) => window.showToast(cat, msg, opts));
+            };
+        })();
+    </script>
+</body>
+
+</html>

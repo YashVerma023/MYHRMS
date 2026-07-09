@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Team Incentive Details</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    .table-container {
+      overflow-x: auto;
+    }
+
+    table {
+      min-width: 2200px;
+    }
+
+    .remark-editor {
+      width: 100%;
+      min-width: 180px;
+      min-height: 64px;
+      resize: vertical;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 0.5rem;
+      font: inherit;
+    }
+
+    .remark-actions {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      margin-top: 0.5rem;
+    }
+
+    .save-state {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+  <div class="layout-wrapper">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('employee') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+          </svg>
+          Team
+        </a>
+        <a href="{{ url_for('manager_incentive') }}" class="nav-link active">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
+          </svg>
+          Incentives
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-header">
+        <div>
+          <h1>Detailed Incentive Log</h1>
+          <p style="color: var(--text-muted); font-size: 0.875rem;">Viewing team incentive data for <b>{{ month }} {{ year }}</b></p>
+        </div>
+        <div class="header-actions">
+          <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+          <input type="text" id="globalSearch" class="search-input" placeholder="Search incentives..." style="max-width: 250px;">
+          <select id="statusFilter" style="margin-left: 1rem; padding: 0.5rem; border-radius:0.5rem; border:1px solid var(--border);">
+            {% set sel_status = (request.args.get('status') or 'Active') %}
+            <option value="all" {% if sel_status|lower == 'all' %}selected{% endif %}>All</option>
+            <option value="Active" {% if sel_status|lower == 'active' %}selected{% endif %}>Active</option>
+            <option value="Inactive" {% if sel_status|lower == 'inactive' %}selected{% endif %}>Inactive</option>
+          </select>
+        </div>
+      </header>
+
+      <div class="table-drag-wrapper">
+        <table class="employee-table">
+          <thead>
+            <tr>
+              <th>Employee Code</th>
+              <th>Employee Name</th>
+              <th>Payroll</th>
+              <th>DOJ</th>
+              <th>Policy</th>
+              <th>Incentive Amount</th>
+              <th>Red Dot({{ month }})</th>
+              <th>Red Dot Deduction Amount</th>
+              <th>Absent Days</th>
+              <th>Absent Days(&gt;1.5)</th>
+              <th>Incentive Deduction on Excess leave</th>
+              <th>Previous Incentive({{ previous_incentive_month or month }})</th>
+              <th>Final Bonus Amount</th>
+              <th>Remarks</th>
+              <th>NISM Certificate</th>
+              <th>Amount to Disburse</th>
+              <th>Carry Forward for {{ carry_forward_month or month }}</th>
+            </tr>
+            <tr class="search-row">
+              <th><input type="text" class="column-search" placeholder="Code..." data-column="0"></th>
+              <th><input type="text" class="column-search" placeholder="Name..." data-column="1"></th>
+              <th><input type="text" class="column-search" placeholder="Payroll..." data-column="2"></th>
+              <th><input type="text" class="column-search" placeholder="DOJ..." data-column="3"></th>
+              <th><input type="text" class="column-search" placeholder="Policy..." data-column="4"></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if full_data %}
+              {% for row in full_data %}
+              <tr>
+                <td style="font-family: monospace; font-weight: 600;">{{ row.emp_code }}</td>
+                <td style="font-weight: 500;">{{ row.emp_name }}</td>
+                <td>{{ row.payroll or '-' }}</td>
+                <td>{{ row.doj or '-' }}</td>
+                <td>{{ row.policy if row.policy is not none else '-' }}</td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="amount" data-tone-value="{{ row.incentive_amount if row.incentive_amount is not none else 0 }}">{{ row.incentive_amount if row.incentive_amount is not none else '-' }}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="alert" data-tone-value="{{ row.red_dot_month if row.red_dot_month is not none else 0 }}">{{ row.red_dot_month if row.red_dot_month is not none else '-' }}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="deduction" data-tone-value="{{ row.red_dot_deduction_amount if row.red_dot_deduction_amount is not none else 0 }}">{% if row.red_dot_deduction_amount is not none %}{% if row.red_dot_deduction_amount|float > 0 %}-{% endif %}{{ row.red_dot_deduction_amount }}{% else %}-{% endif %}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="alert" data-tone-value="{{ row.absent_days if row.absent_days is not none else 0 }}">{{ row.absent_days if row.absent_days is not none else '-' }}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="alert" data-tone-value="{{ row.absent_days_gt_1_5 if row.absent_days_gt_1_5 is not none else 0 }}">{{ row.absent_days_gt_1_5 if row.absent_days_gt_1_5 is not none else '-' }}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="deduction" data-tone-value="{{ row.incentive_deduction_excess_leave if row.incentive_deduction_excess_leave is not none else 0 }}">{% if row.incentive_deduction_excess_leave is not none %}{% if row.incentive_deduction_excess_leave|float > 0 %}-{% endif %}{{ row.incentive_deduction_excess_leave }}{% else %}-{% endif %}</span></td>
+                <td>{{ row.previous_incentive_carry_forward if row.previous_incentive_carry_forward is not none else '-' }}</td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="amount" data-tone-value="{{ row.final_bonus_amount if row.final_bonus_amount is not none else 0 }}">{{ row.final_bonus_amount if row.final_bonus_amount is not none else '-' }}</span></td>
+                <td>
+                  <textarea class="remark-editor" data-emp-code="{{ row.emp_code }}">{{ row.remarks or '' }}</textarea>
+                  <div class="remark-actions">
+                    <button type="button" class="btn btn-secondary save-remark-btn" data-emp-code="{{ row.emp_code }}" style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">Save</button>
+                    <span class="save-state" id="save-state-{{ row.emp_code }}">Editable</span>
+                  </div>
+                </td>
+                <td>{{ row.nism_certificate or '-' }}</td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="amount" data-tone-value="{{ row.amount_to_disburse if row.amount_to_disburse is not none else 0 }}">{{ row.amount_to_disburse if row.amount_to_disburse is not none else '-' }}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="amount" data-tone-value="{{ row.carry_forward_for_month if row.carry_forward_for_month is not none else 0 }}">{{ row.carry_forward_for_month if row.carry_forward_for_month is not none else '-' }}</span></td>
+              </tr>
+              {% endfor %}
+              {% else %}
+              <tr>
+                <td colspan="17" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                  No detailed incentive log found for the selected period.
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.getElementById('statusFilter')?.addEventListener('change', function () {
+      const v = this.value;
+      const year = '{{ year }}';
+      const month = '{{ month }}';
+      window.location.href = `{{ url_for('manager_view_full_incentive') }}?year=${year}&month=${month}&status=${v}`;
+    });
+    document.addEventListener('DOMContentLoaded', function () {
+      const globalSearch = document.getElementById('globalSearch');
+      const columnSearches = document.querySelectorAll('.column-search');
+      const tableRows = document.querySelectorAll('.employee-table tbody tr');
+
+      function filterTable() {
+        const globalQuery = globalSearch.value.toLowerCase();
+        const colQueries = Array.from(columnSearches).map(input => ({
+          index: parseInt(input.dataset.column),
+          value: input.value.toLowerCase()
+        }));
+
+        tableRows.forEach(row => {
+          const text = row.textContent.toLowerCase();
+          const cells = row.cells;
+
+          const matchesGlobal = text.includes(globalQuery);
+          const matchesColumns = colQueries.every(q => {
+            if (!q.value) return true;
+            return cells[q.index].textContent.toLowerCase().includes(q.value);
+          });
+
+          row.style.display = (matchesGlobal && matchesColumns) ? '' : 'none';
+        });
+      }
+
+      globalSearch?.addEventListener('input', filterTable);
+      columnSearches.forEach(input => input.addEventListener('input', filterTable));
+
+      const saveUrl = '{{ url_for("manager_update_incentive_remarks") }}';
+      const selectedYear = '{{ year }}';
+      const selectedMonth = '{{ month }}';
+
+      document.querySelectorAll('.save-remark-btn').forEach(button => {
+        button.addEventListener('click', async () => {
+          const empCode = button.dataset.empCode;
+          const textarea = document.querySelector(`.remark-editor[data-emp-code="${empCode}"]`);
+          const status = document.getElementById(`save-state-${empCode}`);
+          const originalText = button.textContent;
+
+          button.disabled = true;
+          button.textContent = 'Saving...';
+          if (status) status.textContent = 'Saving...';
+
+          try {
+            const response = await fetch(saveUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                emp_code: empCode,
+                year: selectedYear,
+                month: selectedMonth,
+                remarks: textarea ? textarea.value : ''
+              })
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) {
+              throw new Error(result.message || 'Failed to save remarks.');
+            }
+            if (status) status.textContent = 'Saved';
+          } catch (error) {
+            if (status) status.textContent = error.message || 'Save failed';
+          } finally {
+            button.disabled = false;
+            button.textContent = originalText;
+          }
+        });
+      });
+    });
+  </script>
+
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

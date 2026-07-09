@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My HRMS - Red Dot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+    <style>
+        .filter-row input,
+        .filter-row select {
+            padding: 0.35rem 0.5rem;
+            border: 1px solid var(--border);
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            width: 100%;
+            background: #f9fafb;
+            font-weight: 500;
+        }
+
+        .filter-row input:focus,
+        .filter-row select:focus {
+            border-color: var(--primary);
+            background: white;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+        }
+
+        .rd-value {
+            font-weight: 700;
+            color: var(--danger);
+        }
+
+        .remark-view {
+            width: 100%;
+            min-width: 180px;
+            min-height: 64px;
+            resize: vertical;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+            font: inherit;
+            background: #f9fafb;
+        }
+
+        .rd-input {
+            width: 80px;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 0.45rem 0.5rem;
+            font: inherit;
+            font-weight: 700;
+            color: var(--danger);
+        }
+
+        .rd-input::-webkit-outer-spin-button,
+        .rd-input::-webkit-inner-spin-button {
+            margin: 0;
+            -webkit-appearance: none;
+        }
+
+        .rd-input {
+            -moz-appearance: textfield;
+            appearance: textfield;
+        }
+
+        .action-stack {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            justify-content: flex-end;
+            min-width: 150px;
+        }
+    </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+    <div class="layout-wrapper">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>My HRMS</h2>
+            </div>
+            <nav>
+                <a href="{{ url_for('dashboard') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+                        </path>
+                    </svg>
+                    Dashboard
+                </a>
+                <a href="{{ url_for('employee') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+                        </path>
+                    </svg>
+                    Employees
+                </a>
+                <a href="{{ url_for('incentive') }}" class="nav-link active">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1">
+                        </path>
+                    </svg>
+                    Incentives
+                </a>
+                <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+                <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                        </path>
+                    </svg>
+                    Logout
+                </a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="page-header">
+                <div>
+                    <h1>Red Dot List</h1>
+                    <p style="color: var(--text-muted); font-size: 0.875rem;">
+                        Showing Red Dot entries for {{ filters.month }} {{ filters.year }}.
+                    </p>
+                </div>
+                <div class="header-actions">
+                    <button type="button" onclick="goBack()" class="btn-back">Back</button>
+                    <input type="text" id="globalSearch" class="search-input" placeholder="Search visible records..."
+                        style="max-width: 200px;">
+                    <a href="{{ url_for('reddot_list') }}" class="btn btn-secondary">Reset Filters</a>
+                    {% if session.get('role') == 'admin' %}
+                    <form id="incentiveUploadForm" method="POST" action="{{ url_for('upload_incentive_admin') }}" enctype="multipart/form-data" style="display:inline-block; margin-left:0.5rem;">
+                        <input type="hidden" name="year" value="{{ filters.year }}">
+                        <input type="hidden" name="month" value="{{ filters.month }}">
+                        <input type="file" id="incentiveFileInput" name="incentive_file" accept=".xls,.xlsx" style="display:none">
+                        <button type="button" id="incentiveUploadBtn" class="btn btn-primary">Upload Sheet</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </header>
+
+            {% with messages=get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="toast-container" style="position: static; margin-bottom: 1.5rem;">
+                {% for category, message in messages %}
+                <div class="toast"
+                    style="border-left-color: {% if category == 'error' %}var(--danger){% else %}var(--success){% endif %}; max-width: none;">
+                    {{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            <div class="table-drag-wrapper">
+                <form id="filterForm" method="GET" action="{{ url_for('reddot_list') }}"></form>
+                {% for r in rows %}
+                <form id="rd-update-{{ r.id }}" method="POST" action="{{ url_for('reddot_update') }}"></form>
+                <form id="rd-delete-{{ r.id }}" method="POST" action="{{ url_for('reddot_delete') }}"></form>
+                {% endfor %}
+                    <table class="employee-table">
+                        <thead>
+                            <tr class="filter-row">
+                                <th style="width: 140px;"><input form="filterForm" name="emp_code" value="{{ filters.emp_code }}"
+                                        placeholder="Code"></th>
+                                <th><input form="filterForm" name="emp_name" value="{{ filters.emp_name }}" placeholder="Search Name"></th>
+                                <th style="width: 120px;"></th>
+                                <th style="width: 160px;">
+                                    <select form="filterForm" name="month">
+                                        {% for m in month_names %}
+                                        <option value="{{ m }}" {{ 'selected' if filters.month == m else '' }}>{{ m }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </th>
+                                <th style="width: 110px;"><input form="filterForm" name="year" value="{{ filters.year }}"
+                                        placeholder="Year"></th>
+                                <th style="width: 140px;"></th>
+                                <th><input form="filterForm" name="remark" value="{{ filters.remark }}" placeholder="Filter Remark"></th>
+                                <th style="width: 100px; text-align: right;">
+                                    <button form="filterForm" type="submit" class="btn btn-primary"
+                                        style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">Apply</button>
+                                </th>
+                            </tr>
+                            <tr>
+                                <th>Employee Code</th>
+                                <th>Employee Name</th>
+                                <th>Date</th>
+                                <th>Month</th>
+                                <th>Year</th>
+                                <th>Red Dot</th>
+                                <th>Admin Remarks</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rd-body">
+                            {% if rows %}
+                            {% for r in rows %}
+                            <tr>
+                                <td style="font-family: monospace; font-weight: 600;">{{ r.emp_code }}</td>
+                                <td style="font-size: 0.875rem;">{{ r.emp_name }}</td>
+                                <td>{{ r.date.strftime('%d/%m/%Y') if r.date and r.date.strftime else r.date }}</td>
+                                <td style="font-weight: 500;">{{ r.month }}</td>
+                                <td>{{ r.year }}</td>
+                                <td>
+                                    <input form="rd-update-{{ r.id }}" type="hidden" name="id" value="{{ r.id }}">
+                                    <input form="rd-update-{{ r.id }}" type="hidden" name="filter_emp_code" value="{{ filters.emp_code }}">
+                                    <input form="rd-update-{{ r.id }}" type="hidden" name="filter_emp_name" value="{{ filters.emp_name }}">
+                                    <input form="rd-update-{{ r.id }}" type="hidden" name="filter_month" value="{{ filters.month }}">
+                                    <input form="rd-update-{{ r.id }}" type="hidden" name="filter_year" value="{{ filters.year }}">
+                                    <input form="rd-update-{{ r.id }}" type="hidden" name="filter_remark" value="{{ filters.remark }}">
+                                    <input form="rd-update-{{ r.id }}" class="rd-input" type="number" name="red_dot" min="0" step="0.5" value="{{ r.red_dot }}">
+                                </td>
+                                <td>
+                                    <textarea form="rd-update-{{ r.id }}" class="remark-view" name="remark">{{ r.remark or '' }}</textarea>
+                                </td>
+                                <td>
+                                    <input form="rd-delete-{{ r.id }}" type="hidden" name="id" value="{{ r.id }}">
+                                    <input form="rd-delete-{{ r.id }}" type="hidden" name="filter_emp_code" value="{{ filters.emp_code }}">
+                                    <input form="rd-delete-{{ r.id }}" type="hidden" name="filter_emp_name" value="{{ filters.emp_name }}">
+                                    <input form="rd-delete-{{ r.id }}" type="hidden" name="filter_month" value="{{ filters.month }}">
+                                    <input form="rd-delete-{{ r.id }}" type="hidden" name="filter_year" value="{{ filters.year }}">
+                                    <input form="rd-delete-{{ r.id }}" type="hidden" name="filter_remark" value="{{ filters.remark }}">
+                                    <div class="action-stack">
+                                        <button form="rd-update-{{ r.id }}" type="submit" class="btn btn-secondary"
+                                            style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">Edit</button>
+                                        <button form="rd-delete-{{ r.id }}" type="submit" class="btn btn-secondary"
+                                            style="padding: 0.35rem 0.75rem; font-size: 0.75rem; color: var(--danger);"
+                                            onclick="return confirm('Delete this Red Dot entry?');">Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            {% else %}
+                            <tr>
+                                <td colspan="8" style="text-align: center; padding: 4rem; color: var(--text-muted);">
+                                    No Red Dot records found for the selected month and year.
+                                </td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const globalSearch = document.getElementById('globalSearch');
+        const rdBodyRows = document.querySelectorAll('#rd-body tr');
+
+        globalSearch?.addEventListener('input', () => {
+            const query = globalSearch.value.toLowerCase();
+            rdBodyRows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(query) ? '' : 'none';
+            });
+        });
+        
+        // Incentive upload: open file picker and submit on selection
+        const incentiveUploadBtn = document.getElementById('incentiveUploadBtn');
+        const incentiveFileInput = document.getElementById('incentiveFileInput');
+        const incentiveUploadForm = document.getElementById('incentiveUploadForm');
+
+        if (incentiveUploadBtn && incentiveFileInput && incentiveUploadForm) {
+            incentiveUploadBtn.addEventListener('click', () => incentiveFileInput.click());
+            incentiveFileInput.addEventListener('change', () => {
+                if (incentiveFileInput.files && incentiveFileInput.files.length > 0) {
+                    // Optionally show a loading indicator via flash messages handled server-side
+                    incentiveUploadForm.submit();
+                }
+            });
+        }
+    </script>
+
+    <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

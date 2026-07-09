@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Team Incentive Details</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    .table-container {
+      overflow-x: auto;
+    }
+
+    table {
+      min-width: 1200px;
+    }
+  </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+  <div class="layout-wrapper">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+            </path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('employee') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+            </path>
+          </svg>
+          Team
+        </a>
+        <a href="{{ url_for('manager_incentive') }}" class="nav-link active">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1">
+            </path>
+          </svg>
+          Incentives
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-header">
+        <div>
+          <h1>Detailed Incentive Log</h1>
+          <p style="color: var(--text-muted); font-size: 0.875rem;">Viewing team incentive data for <b>{{ month }} {{ year }}</b></p>
+        </div>
+        <div class="header-actions">
+          <button type="button" onclick="goBack()" class="btn-back">Back</button>
+          <input type="text" id="globalSearch" class="search-input" placeholder="Search incentives..." style="max-width: 250px;">
+          <a href="{{ url_for('manager_incentive', year=year, month=month) }}" class="btn btn-secondary">Back to Overview</a>
+        </div>
+      </header>
+
+      <div class="table-drag-wrapper">
+        <table class="employee-table">
+          <thead>
+            <tr>
+              <th>Employee Code</th>
+              <th>Employee Name</th>
+              <th>Company</th>
+              <th>Bonus %</th>
+              <th>Bonus Amt</th>
+              <th>Red Dot</th>
+              <th>Policy</th>
+              <th>Deduction</th>
+              <th>NISM</th>
+              <th>NISM Amt</th>
+              <th>Final</th>
+              <th>Remark</th>
+            </tr>
+            <tr class="search-row">
+              <th><input type="text" class="column-search" placeholder="Code..." data-column="0"></th>
+              <th><input type="text" class="column-search" placeholder="Name..." data-column="1"></th>
+              <th><input type="text" class="column-search" placeholder="Co..." data-column="2"></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if full_data %}
+            {% for row in full_data %}
+            <tr>
+              <td style="font-family: monospace; font-weight: 600;">{{ row.emp_code }}</td>
+              <td style="font-weight: 500;">{{ row.emp_name }}</td>
+              <td style="font-size: 0.75rem; color: var(--text-muted);">{{ row.company }}</td>
+              <td>{{ row.bonus_average }}%</td>
+              <td>{{ row.bonus_amount }}</td>
+              <td>{{ row.red_dot }}</td>
+              <td><span style="font-size: 0.75rem;">{{ row.policy }}</span></td>
+              <td style="color: var(--danger);">-{{ row.red_dot_deduction }}</td>
+              <td><span style="font-size: 0.75rem;">{{ row.nism_certificate }}</span></td>
+              <td>{{ row.nism_amount }}</td>
+              <td style="font-weight: 700; color: var(--warning);">{{ row.final_amount }}</td>
+              <td class="cell-wrap" style="font-size: 0.75rem;"
+                title="{{ row.remark }}">{{ row.remark or '-' }}</td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr>
+              <td colspan="12" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                No incentive records found for the selected period.
+              </td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const globalSearch = document.getElementById('globalSearch');
+      const columnSearches = document.querySelectorAll('.column-search');
+      const tableRows = document.querySelectorAll('.employee-table tbody tr');
+
+      tableRows.forEach(row => {
+        const cells = row.cells;
+        [
+          [5, 'alert'],
+          [7, 'deduction'],
+          [10, 'amount']
+        ].forEach(([index, kind]) => {
+          const cell = cells[index];
+          if (!cell) return;
+          cell.classList.add('js-value-tone');
+          cell.dataset.toneKind = kind;
+          cell.dataset.toneValue = cell.textContent;
+        });
+      });
+
+      function filterTable() {
+        const globalQuery = globalSearch.value.toLowerCase();
+        const colQueries = Array.from(columnSearches).map(input => ({
+          index: parseInt(input.dataset.column),
+          value: input.value.toLowerCase()
+        }));
+
+        tableRows.forEach(row => {
+          const text = row.textContent.toLowerCase();
+          const cells = row.cells;
+
+          const matchesGlobal = text.includes(globalQuery);
+          const matchesColumns = colQueries.every(q => {
+            if (!q.value) return true;
+            return cells[q.index].textContent.toLowerCase().includes(q.value);
+          });
+
+          row.style.display = (matchesGlobal && matchesColumns) ? '' : 'none';
+        });
+      }
+
+      globalSearch?.addEventListener('input', filterTable);
+      columnSearches.forEach(input => input.addEventListener('input', filterTable));
+    });
+  </script>
+
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

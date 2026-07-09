@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Super Admin Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    /* keep same styles as Admin dashboard */
+    .header-actions { display:flex; gap:0.75rem; align-items:center; }
+  </style>
+</head>
+
+<body>
+  <div class="layout-wrapper">
+    <!-- reuse admin sidebar by linking to same urls -->
+      <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header"><h2>My HRMS</h2></div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}?company={{ selected_company }}" class="nav-link active">Dashboard</a>
+        <a href="{{ url_for('employee') }}?company={{ selected_company }}" class="nav-link">Employees</a>
+        <a href="{{ url_for('attendance') }}?company={{ selected_company }}" class="nav-link">Attendance</a>
+        <a href="{{ url_for('leave') }}?company={{ selected_company }}" class="nav-link">Leave</a>
+        <a href="{{ url_for('incentive') }}?company={{ selected_company }}" class="nav-link">Incentive</a>
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color:var(--danger);">Logout</a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-header">
+        <div style="display:flex;align-items:center;gap:1rem;">
+          <button class="mobile-toggle" onclick="toggleSidebar()">☰</button>
+          <div>
+            <h1>Welcome, {{ username }} (Super Admin)</h1>
+            <p style="color:var(--text-muted);font-size:0.875rem;">Super Admin dashboard</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <label style="font-weight:700; color:var(--text-muted);">Company</label>
+          <select id="companySelect" style="padding:0.4rem;border-radius:0.5rem;border:1px solid var(--border);">
+            {% for c in companies %}
+            <option value="{{ c }}" {% if c|lower == selected_company|lower %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn btn-primary" id="viewUsersBtn">View Users</button>
+        </div>
+      </header>
+
+      <div class="dashboard-grid">
+        <div class="card">
+          <div class="card-title">Attendance Today</div>
+          <div class="card-value">{{ attendance_summary.P }}</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Current Month Leaves</div>
+          <div class="card-value">{{ month_leaves }}</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Pending Leaves</div>
+          <div class="card-value">{{ pending_leaves }}</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Leaves on 0DTE</div>
+          <div class="card-value">{{ odte_leaves_count }}</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.getElementById('companySelect')?.addEventListener('change', function(){
+      const v = encodeURIComponent(this.value);
+      window.location.href = `{{ url_for('superadmin') }}?company=${v}`;
+    });
+    // ensure View Users button preserves selected company
+    document.getElementById('viewUsersBtn')?.addEventListener('click', function(){
+      const v = encodeURIComponent(document.getElementById('companySelect').value);
+      window.location.href = `{{ url_for('admin_users') }}?company=${v}`;
+    });
+  </script>
+</body>
+
+</html>

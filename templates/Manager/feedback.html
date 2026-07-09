@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Feedback (Manager)</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+</head>
+
+<body data-role="{{ session.get('role', 'manager') }}">
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <div class="layout-wrapper">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+            </path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('feedback_manager_dashboard') }}" class="nav-link active">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 3v-3z">
+            </path>
+          </svg>
+          Feedback
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-header">
+        <div style="display: flex; align-items: center;">
+          <button class="mobile-toggle" onclick="toggleSidebar()">
+            <svg style="width:24px;height:24px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+            </svg>
+          </button>
+          <div>
+            <h1>Pending Feedback</h1>
+            <p style="color: var(--text-muted); font-size: 0.875rem;">Feedback reviews awaiting your submission.</p>
+          </div>
+        </div>
+      </header>
+
+      <div id="alert" class="toast" style="display:none; position: static; margin-bottom: 1.5rem; max-width: none;">
+      </div>
+
+      <div class="dashboard-grid" style="margin-bottom: 1.5rem;">
+        <div class="card card-yellow">
+          <div class="card-title">📋 Pending Feedback</div>
+          <div class="card-value" id="pendingCount">{{ pending_count }}</div>
+          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">Awaiting your action</div>
+        </div>
+      </div>
+
+      <h3 class="section-title">Pending Feedback List</h3>
+
+      <div class="table-drag-wrapper">
+        <table class="employee-table">
+          <thead>
+            <tr>
+              <th>Employee Code</th>
+              <th>Employee Name</th>
+              <th>Feedback Cycle</th>
+              <th>Due Date</th>
+              <th>Status</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="feedbackBody">
+            {% for r in pending %}
+            <tr data-id="{{ r.id }}">
+              <td style="font-weight: 600;">{{ r.employee_code }}</td>
+              <td>{{ r.employee_name }}</td>
+              <td><span class="badge"
+                  style="background: var(--background); color: var(--text-muted); border: 1px solid var(--border);">{{
+                  r.feedback_cycle }}</span></td>
+              <td>{{ r.due_date.strftime('%d-%b-%Y') if r.due_date else '' }}</td>
+              <td><span class="badge" style="background:#fffbeb;color:#92400e;border:1px solid #f59e0b;">{{ r.status
+                  }}</span></td>
+              <td style="text-align: right;">
+                <button class="btn btn-primary" style="padding: 0.35rem 0.75rem; font-size: 0.75rem;"
+                  onclick="markDone({{ r.id }}, this)">Feedback Done</button>
+              </td>
+            </tr>
+            {% endfor %}
+            {% if not pending %}
+            <tr>
+              <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No pending feedback.
+                🎉</td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('active');
+      document.getElementById('sidebar-overlay').classList.toggle('active');
+    }
+
+    function showAlert(message, type = 'success') {
+      const alert = document.getElementById('alert');
+      alert.textContent = message;
+      alert.className = `toast ${type}`;
+      alert.style.display = 'block';
+      alert.style.borderLeftColor = (type === 'success') ? 'var(--success)' : 'var(--danger)';
+      setTimeout(() => { alert.style.display = 'none'; }, 3500);
+    }
+
+    function markDone(id, btn) {
+      if (!confirm('Mark this feedback as completed?')) return;
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      fetch(`/api/feedback/complete/${id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      })
+        .then(res => res.json().then(d => ({ status: res.status, body: d })))
+        .then(({ status, body }) => {
+          if (body.success) {
+            // remove the row and update the pending count
+            const row = document.querySelector(`tr[data-id="${id}"]`);
+            if (row) row.remove();
+            const el = document.getElementById('pendingCount');
+            el.textContent = Math.max(0, parseInt(el.textContent || '0', 10) - 1);
+            showAlert('Feedback marked as completed.', 'success');
+          } else {
+            // 409 = already completed
+            showAlert(body.message || 'Could not complete feedback.', 'error');
+            if (status === 409) {
+              const row = document.querySelector(`tr[data-id="${id}"]`);
+              if (row) row.remove();
+            } else {
+              btn.disabled = false;
+              btn.textContent = 'Feedback Done';
+            }
+          }
+        })
+        .catch(err => {
+          showAlert('Request failed: ' + err, 'error');
+          btn.disabled = false;
+          btn.textContent = 'Feedback Done';
+        });
+    }
+  </script>
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

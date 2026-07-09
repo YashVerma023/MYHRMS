@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My HRMS - Leave Balance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+    <style>
+        .balance-controls {
+            display: flex;
+            align-items: flex-end;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            background: white;
+            padding: 1.25rem;
+            border-radius: 1rem;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+
+        .control-group select {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            min-width: 120px;
+        }
+
+        .table-container td input {
+            padding: 0.35rem 0.5rem;
+            border: 1px solid var(--border);
+            border-radius: 0.375rem;
+            width: 100px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .table-container td input[readonly] {
+            background: var(--background);
+            border-color: transparent;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+    <div class="layout-wrapper">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>My HRMS</h2>
+            </div>
+            <nav>
+                <a href="{{ url_for('dashboard') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+                        </path>
+                    </svg>
+                    Dashboard
+                </a>
+                <a href="{{ url_for('employee') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+                        </path>
+                    </svg>
+                    Employees
+                </a>
+                <a href="{{ url_for('leave') }}" class="nav-link active">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                    Leave Management
+                </a>
+                <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+                <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                        </path>
+                    </svg>
+                    Logout
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="page-header">
+                <div>
+                    <h1>Leave Balances</h1>
+                    <p style="color: var(--text-muted); font-size: 0.875rem;">Viewing records for <b>{{ month_label }}
+                            {{ year }}</b></p>
+                </div>
+                <div class="header-actions">
+                    <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+                    <button type="button" id="downloadBtn" onclick="downloadCheckBalance()" class="btn btn-outline" style="margin-right: 1rem;">
+                        <span id="btnContent">
+                            <svg style="display: inline; width: 16px; height: 16px; margin-right: 0.5rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                            Download
+                        </span>
+                        <span id="btnSpinner" style="display: none;">
+                            <svg style="display: inline; width: 16px; height: 16px; margin-right: 0.5rem; animation: spin 1s linear infinite;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                            </svg>
+                            Exporting...
+                        </span>
+                    </button>
+                    <button type="button" class="btn btn-secondary" style="color: var(--danger);" onclick="deleteSelectedBalances()">Delete Selected</button>
+                    <button type="submit" form="bulkSaveForm" class="btn btn-primary">Save All Changes</button>
+                </div>
+            </header>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div id="flash-container" class="toast-container" style="position: static; margin-bottom: 1.5rem;">
+                {% for category, message in messages %}
+                <div class="toast"
+                    style="border-left-color: {% if category == 'error' %}var(--danger){% else %}var(--success){% endif %}; max-width: none;">
+                    {{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            <div class="balance-controls">
+                <form method="GET" action="{{ url_for('leave_balance') }}"
+                    style="display:flex; gap: 1rem; align-items: flex-end; flex: 1;">
+                    <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                        <span style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted);">Year</span>
+                        <select name="year">
+                            {% for y in years %}
+                            <option value="{{ y }}" {% if y==year %}selected{% endif %}>{{ y }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                        <span style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted);">Month</span>
+                        <select name="month">
+                            {% for m in month_names %}
+                            <option value="{{ m }}" {% if m==month_label %}selected{% endif %}>{{ m }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-secondary">Show Data</button>
+                    <div style="display:flex; flex-direction:column;">
+                        <span style="font-size:0.75rem; font-weight:600; color:var(--text-muted);">Status</span>
+                        <select name="status" style="padding:0.5rem; border-radius:0.5rem; border:1px solid var(--border); min-width:120px;">
+                            {% set sel_status = (request.args.get('status') or 'Active') %}
+                            <option value="all" {% if sel_status|lower == 'all' %}selected{% endif %}>All</option>
+                            <option value="Active" {% if sel_status|lower == 'active' %}selected{% endif %}>Active</option>
+                            <option value="Inactive" {% if sel_status|lower == 'inactive' %}selected{% endif %}>Inactive</option>
+                        </select>
+                    </div>
+                </form>
+                <input type="text" id="globalSearch" class="search-input" placeholder="Search accounts..."
+                    style="max-width: 250px;">
+            </div>
+
+            <div class="table-drag-wrapper">
+                <form id="bulkSaveForm" method="POST" action="{{ url_for('leave_balance_save') }}">
+                    <input type="hidden" name="year" value="{{ year }}">
+                    <input type="hidden" name="month" value="{{ month_label }}">
+                    <table class="employee-table" id="balanceTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 40px; text-align: center;"><input type="checkbox" id="selectAllBalances"></th>
+                                <th>Employee Code</th>
+                                <th>Employee Name</th>
+                                <th>Leave Taken</th>
+                                <th>Opening PL</th>
+                                <th>Opening CL</th>
+                                <th>Accrued PL</th>
+                                <th>Accrued CL</th>
+                                <th>Closing PL</th>
+                                <th>Closing CL</th>
+                                <th>LWP</th>
+                            </tr>
+                            <tr class="search-row">
+                                <th></th>
+                                <th><input type="text" class="column-search" placeholder="Code..." data-column="1"></th>
+                                <th><input type="text" class="column-search" placeholder="Name..." data-column="2"></th>
+                                <th></th>
+                                <th></th>
+                                <th></th>
+                                <th></th>
+                                <th></th>
+                                <th></th>
+                                <th></th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="balanceBody">
+                            {% if rows %}
+                            {% for r in rows %}
+                            <tr>
+                                <td style="text-align: center;">
+                                    <input type="checkbox" name="selected[]" value="{{ r.id }}" class="balance-row-select">
+                                    <input type="hidden" name="id[]" value="{{ r.id }}">
+                                </td>
+                                <td style="font-family: monospace; font-weight: 600;">{{ r.emp_code }}</td>
+                                <td style="font-size: 0.875rem;">{{ r.emp_name }}</td>
+                                <td><input name="leaves_taken[]" type="number" step="0.5"
+                                        value="{{ r.leaves_taken|fmt_leave if r.leaves_taken else '' }}">
+                                </td>
+                                <td><input name="opening_pl[]" type="number" step="0.01"
+                                        value="{{ r.opening_pl|fmt_leave if r.opening_pl else '' }}"></td>
+                                <td><input name="opening_cl[]" type="number" step="0.01"
+                                        value="{{ r.opening_cl|fmt_leave if r.opening_cl else '' }}"></td>
+                                <td><input name="accrued_pl[]" type="number" step="0.01"
+                                        value="{{ r.accrued_pl|fmt_leave if r.accrued_pl else '' }}"></td>
+                                <td><input name="accrued_cl[]" type="number" step="0.01"
+                                        value="{{ r.accrued_cl|fmt_leave if r.accrued_cl else '' }}"></td>
+                                <td><input name="closing_pl[]" type="number" step="0.01"
+                                        value="{{ r.closing_pl|fmt_leave if r.closing_pl else '' }}"></td>
+                                <td><input name="closing_cl[]" type="number" step="0.01"
+                                        value="{{ r.closing_cl|fmt_leave if r.closing_cl else '' }}"></td>
+                                <td><input name="lwp[]" type="number" step="0.01"
+                                        value="{{ r.lwp|fmt_leave if r.lwp else '' }}"></td>
+                            </tr>
+                            {% endfor %}
+                            {% else %}
+                            <tr>
+                                <td colspan="11" style="text-align: center; padding: 4rem; color: var(--text-muted);">No
+                                    records found for this period.</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </form>
+                <form id="balanceDeleteForm" method="POST" action="{{ url_for('leave_balance_delete') }}" style="display:none;">
+                    <input type="hidden" name="year" value="{{ year }}">
+                    <input type="hidden" name="month" value="{{ month_label }}">
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function recalculateBalanceRow(tr) {
+            if (!tr) return;
+
+            const get = (name) => {
+                const el = tr.querySelector(`input[name="${name}[]"]`);
+                return parseFloat(el?.value || '0') || 0;
+            };
+
+            const formatNumber = (value, blankZero = false) => {
+                const rounded = Math.round((Number(value) || 0) * 100) / 100;
+                if (blankZero && rounded === 0) return '';
+                return Number(rounded.toFixed(2)).toString();
+            };
+
+            const set = (name, value, blankZero = false) => {
+                const el = tr.querySelector(`input[name="${name}[]"]`);
+                if (el) el.value = formatNumber(value, blankZero);
+            };
+
+            const taken = get('leaves_taken');
+            const openPL = get('opening_pl');
+            const openCL = get('opening_cl');
+            const accruedPL = get('accrued_pl');
+            const accruedCL = get('accrued_cl');
+
+            let closingPL = openPL + accruedPL;
+            let closingCL = openCL + accruedCL;
+            let lwp = 0;
+
+            const remainingAfterCL = closingCL - taken;
+            if (remainingAfterCL >= 0) {
+                closingCL = remainingAfterCL;
+            } else {
+                closingCL = 0;
+                const remainingAfterPL = closingPL + remainingAfterCL;
+                if (remainingAfterPL >= 0) {
+                    closingPL = remainingAfterPL;
+                } else {
+                    closingPL = 0;
+                    lwp = Math.abs(remainingAfterPL);
+                }
+            }
+
+            set('closing_pl', closingPL);
+            set('closing_cl', closingCL);
+            set('lwp', lwp);
+        }
+
+        const balanceBody = document.getElementById('balanceBody');
+        balanceBody?.querySelectorAll('tr').forEach(recalculateBalanceRow);
+        balanceBody?.addEventListener('input', e => {
+            const targetName = e.target?.getAttribute('name') || '';
+            if (![
+                'leaves_taken[]',
+                'opening_pl[]',
+                'opening_cl[]',
+                'accrued_pl[]',
+                'accrued_cl[]'
+            ].includes(targetName)) {
+                return;
+            }
+            recalculateBalanceRow(e.target.closest('tr'));
+        });
+
+        setTimeout(() => {
+            const flash = document.getElementById('flash-container');
+            if (flash) flash.style.opacity = '0';
+            setTimeout(() => { if (flash) flash.style.display = 'none'; }, 500);
+        }, 3000);
+
+        // Filtering logic
+        const globalSearch = document.getElementById('globalSearch');
+        const columnSearches = document.querySelectorAll('.column-search');
+        const tableRows = document.querySelectorAll('.employee-table tbody tr');
+        const selectAllBalances = document.getElementById('selectAllBalances');
+
+        function filterTable() {
+            const globalQuery = globalSearch.value.toLowerCase();
+            const colQueries = Array.from(columnSearches).map(input => ({
+                index: parseInt(input.dataset.column),
+                value: input.value.toLowerCase()
+            }));
+
+            tableRows.forEach(row => {
+                if (row.cells.length < 2) return;
+                const text = row.textContent.toLowerCase();
+                const cells = row.cells;
+
+                const matchesGlobal = text.includes(globalQuery);
+                const matchesColumns = colQueries.every(q => {
+                    if (!q.value) return true;
+                    return cells[q.index].textContent.toLowerCase().includes(q.value);
+                });
+
+                row.style.display = (matchesGlobal && matchesColumns) ? '' : 'none';
+            });
+        }
+
+        globalSearch?.addEventListener('input', filterTable);
+        columnSearches.forEach(input => input.addEventListener('input', filterTable));
+
+        selectAllBalances?.addEventListener('change', function () {
+            document.querySelectorAll('.balance-row-select').forEach(cb => {
+                cb.checked = this.checked;
+            });
+        });
+
+        function deleteSelectedBalances() {
+            const selected = document.querySelectorAll('.balance-row-select:checked');
+            if (!selected.length) {
+                showToast('Please select at least one balance row.', 'error');
+                return;
+            }
+            if (!confirm(`Delete ${selected.length} selected balance record(s)?`)) {
+                return;
+            }
+
+            const form = document.getElementById('balanceDeleteForm');
+            form.querySelectorAll('input[name="selected[]"]').forEach(el => el.remove());
+            selected.forEach(cb => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'selected[]';
+                input.value = cb.value;
+                form.appendChild(input);
+            });
+            form.submit();
+        }
+
+        window.deleteSelectedBalances = deleteSelectedBalances;
+
+        // Download Check Balance Excel
+        async function downloadCheckBalance() {
+            const btn = document.getElementById('downloadBtn');
+            const btnContent = document.getElementById('btnContent');
+            const btnSpinner = document.getElementById('btnSpinner');
+
+            btn.disabled = true;
+            btnContent.style.display = 'none';
+            btnSpinner.style.display = 'inline';
+
+            try {
+                const year = new URLSearchParams(window.location.search).get('year') || new Date().getFullYear();
+                const month = new URLSearchParams(window.location.search).get('month') || new Date().toLocaleString('default', { month: 'long' });
+
+                const response = await fetch(`/api/leave-balance/export/admin?year=${year}&month=${month}`);
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    showToast('Export failed: ' + (error.error || 'Unknown error'), 'error');
+                    console.error('Export error:', error);
+                    throw new Error(error.error || 'Export failed');
+                }
+
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `check_balance_admin_${new Date().toISOString().slice(0,10).replace(/-/g,'')}_${String(new Date().getHours()).padStart(2,'0')}${String(new Date().getMinutes()).padStart(2,'0')}.xlsx`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                showToast('Excel file downloaded successfully', 'success');
+
+            } catch (error) {
+                console.error('Download error:', error);
+                showToast('Export failed. Try again.', 'error');
+            } finally {
+                btn.disabled = false;
+                btnContent.style.display = 'inline';
+                btnSpinner.style.display = 'none';
+            }
+        }
+
+        // Toast notification helper
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            toast.style.position = 'fixed';
+            toast.style.top = '2rem';
+            toast.style.right = '2rem';
+            toast.style.zIndex = '9999';
+            toast.style.borderLeftColor = type === 'error' ? 'var(--danger)' : 'var(--success)';
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => document.body.removeChild(toast), 500);
+            }, 3000);
+        }
+    </script>
+
+    <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

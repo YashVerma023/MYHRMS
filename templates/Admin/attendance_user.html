@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance — {{ emp_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+    <style>
+        /* Calendar Styles matching Image 2 / Manager style */
+        .calendar-wrapper {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .current-month-display {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+
+        .day-header {
+            text-align: center;
+            font-weight: 600;
+            color: #64748b;
+            font-size: 0.875rem;
+            padding-bottom: 0.5rem;
+        }
+
+        .calendar-day {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            min-height: 80px;
+            padding: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            transition: all 0.2s;
+            background: #f8fafc;
+            position: relative;
+        }
+
+        .calendar-day:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            z-index: 1;
+        }
+
+        .calendar-day.empty {
+            background: transparent;
+            border: none;
+        }
+
+        .day-number {
+            font-weight: 600;
+            font-size: 0.875rem;
+            color: #334155;
+            margin-bottom: 4px;
+        }
+
+        /* Status Colors */
+        .status-P {
+            background-color: #ecfdf5;
+            border-color: #a7f3d0;
+        }
+
+        .status-L {
+            background-color: #fef2f2;
+            border-color: #fecaca;
+        }
+
+        .status-HD {
+            background-color: #fffbeb;
+            border-color: #fde68a;
+        }
+
+        .status-HO {
+            background-color: #f0f9ff;
+            border-color: #bae6fd;
+        }
+
+        .status-WFH {
+            background-color: #f3e8ff;
+            border-color: #d8b4fe;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-bottom: 4px;
+        }
+
+        .status-P .status-dot {
+            background-color: #059669;
+        }
+
+        .status-L .status-dot {
+            background-color: #dc2626;
+        }
+
+        .status-HD .status-dot {
+            background-color: #d97706;
+        }
+
+        .status-HO .status-dot {
+            background-color: #0284c7;
+        }
+
+        .status-WFH .status-dot {
+            background-color: #a855f7;
+        }
+
+        .status-text {
+            font-size: 0.7rem;
+            font-weight: 500;
+        }
+
+        .status-P .status-text {
+            color: #065f46;
+        }
+
+        .status-L .status-text {
+            color: #991b1b;
+        }
+
+        .status-HD .status-text {
+            color: #92400e;
+        }
+
+        .status-HO .status-text {
+            color: #075985;
+        }
+
+        .status-WFH .status-text {
+            color: #7e22ce;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.25rem;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border);
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            color: #64748b;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .text-success {
+            color: #10b981;
+        }
+
+        .text-danger {
+            color: #ef4444;
+        }
+
+        .text-warning {
+            color: #f59e0b;
+        }
+
+        .text-info {
+            color: #0ea5e9;
+        }
+
+        /* Layout specific */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .header-filter-form {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .header-filter-form select {
+            padding: 0.5rem 1rem;
+            border-radius: 0.625rem;
+            border: 1px solid var(--border);
+            font-size: 0.875rem;
+            font-weight: 500;
+            background: white;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .header-filter-form select:hover {
+            border-color: #cbd5e1;
+            background: #f8fafc;
+        }
+
+        .btn-back {
+            background: white;
+            color: #475569;
+            border: 1px solid var(--border);
+            padding: 0.625rem 1.25rem;
+            border-radius: 0.625rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+        }
+
+        .btn-back:hover {
+            background: #f8fafc;
+            color: var(--text-main);
+            border-color: #cbd5e1;
+            transform: translateX(-2px);
+        }
+    </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+    <div class="layout-wrapper" style="display: flex; min-height: 100vh;">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar" style="width: 280px; flex-shrink: 0;">
+            <div class="sidebar-header">
+                <h2>My HRMS</h2>
+            </div>
+            <nav>
+                <a href="{{ url_for('dashboard') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+                        </path>
+                    </svg>
+                    Dashboard
+                </a>
+                <a href="{{ url_for('employee') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+                        </path>
+                    </svg>
+                    Employees
+                </a>
+                <a href="{{ url_for('attendance') }}" class="nav-link active">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                    Attendance
+                </a>
+                <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+                <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                        </path>
+                    </svg>
+                    Logout
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" style="flex: 1; padding: 2rem; min-width: 0;">
+            <header class="page-header">
+                <div>
+                    <h1 style="font-size: 1.875rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.25rem;">
+                        {{ emp_name }}</h1>
+                    <p style="color: var(--text-muted); font-size: 0.875rem;">Viewing subordinate activity log for <b>{{
+                            emp_code }}</b></p>
+                </div>
+                <div class="header-actions">
+                    <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+                    <form method="GET" action="{{ url_for('admin_user_attendance', emp_code=emp_code) }}"
+                        class="header-filter-form">
+                        <select name="month" onchange="this.form.submit()">
+                            {% for m in range(1, 13) %}
+                            <option value="{{ m }}" {% if m==selected_month %}selected{% endif %}>
+                                {{ calendar.month_name[m] }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <select name="year" onchange="this.form.submit()">
+                            {% for y in years %}
+                            <option value="{{ y }}" {% if y==selected_year %}selected{% endif %}>
+                                {{ y }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                </div>
+            </header>
+
+            <!-- Stats Grid -->
+            {% if summary %}
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value text-success">{{ summary.Present }}</div>
+                    <div class="stat-label">PRESENT</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value text-danger">{{ summary.Leave_c }}</div>
+                    <div class="stat-label">LEAVE</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value text-warning">{{ summary.Half_day }}</div>
+                    <div class="stat-label">HALF DAY</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value text-info">{{ summary.Holiday }}</div>
+                    <div class="stat-label">HOLIDAY</div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Calendar -->
+            <div class="calendar-wrapper">
+                <div class="calendar-header">
+                    <div class="current-month-display">
+                        {{ calendar.month_name[selected_month] }} {{ selected_year }}
+                    </div>
+                </div>
+
+                <div class="calendar-grid">
+                    <!-- Day Headers -->
+                    <div class="day-header">SUN</div>
+                    <div class="day-header">MON</div>
+                    <div class="day-header">TUE</div>
+                    <div class="day-header">WED</div>
+                    <div class="day-header">THU</div>
+                    <div class="day-header">FRI</div>
+                    <div class="day-header">SAT</div>
+
+                    <!-- Calendar Days -->
+                    {% for week in calendar_data %}
+                    {% for day in week %}
+                    {% if day is none %}
+                    <div class="calendar-day empty"></div>
+                    {% else %}
+                    <div class="calendar-day status-{{ day.status }}">
+                        <div class="day-number">{{ day.date.day }}</div>
+                        {% if day.status %}
+                        <div class="status-dot"></div>
+                        <div class="status-text">
+                            {% if day.status == 'P' %}Present
+                            {% elif day.status == 'L' %}Leave
+                            {% elif day.status == 'HD' %}Half Day
+                            {% elif day.status == 'WFH' %}WFH
+                            {% elif day.status == 'HO' %}Holiday
+                            {% else %}{{ day.status }}{% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                    {% endfor %}
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+    <script>
+        function goBack() {
+            if (window.history.length > 1) {
+                window.history.back();
+            } else {
+                window.location.href = "{{ url_for('attendance') }}";
+            }
+        }
+    </script>
+</body>
+
+</html>

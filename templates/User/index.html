@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - My Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+
+</head>
+
+<body>
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <div class="layout-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link active">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+            </path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('employee') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+          </svg>
+          My Profile
+        </a>
+        <a href="{{ url_for('uattendance') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+          </svg>
+          My Attendance
+        </a>
+        <a href="{{ url_for('uleave') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+            </path>
+          </svg>
+          Leave Request
+        </a>
+        <a href="{{ url_for('urequest') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"></path>
+          </svg>
+          My Requests
+        </a>
+        <a href="{{ url_for('uinsight') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z">
+            </path>
+          </svg>
+          My Insights
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="page-header">
+        <div style="display: flex; align-items: center;">
+          <button class="mobile-toggle" onclick="toggleSidebar()">
+            <svg style="width:24px;height:24px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+            </svg>
+          </button>
+          <div>
+            <h1>Welcome, {{ username }}</h1>
+            <p style="color: var(--text-muted); font-size: 0.875rem;">Your personal portal overview</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <a href="{{ url_for('uleave_apply') }}" class="btn btn-primary">Apply for Leave</a>
+          <a href="{{ url_for('urequest_apply') }}" class="btn btn-secondary">Make a Request</a>
+        </div>
+      </header>
+
+      <div class="dashboard-grid">
+        <div class="card card-blue clickable-card" onclick="location.href='{{ url_for('uattendance') }}';">
+          <div class="card-title">📊 Attendance (This Month)</div>
+          <div class="card-value">{{ month_attendance.P }} <span
+              style="font-size: 0.875rem; font-weight: 400; color: var(--text-muted);">Days Present</span></div>
+          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">
+            HD: {{ month_attendance.HO }} | Leave: {{ month_attendance.L }}
+          </div>
+        </div>
+        <div class="card card-green clickable-card" onclick="location.href='{{ url_for('uleave_history') }}';">
+          <div class="card-title">🗓️ Leaves Applied</div>
+          <div class="card-value">{{ user_month_leaves }}</div>
+          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">Current month applications
+          </div>
+        </div>
+        <div class="card card-purple clickable-card" onclick="location.href='{{ url_for('urequest') }}';">
+          <div class="card-title">📨 My Requests</div>
+          <div class="card-value">{{ request_counts.pending }} <span
+              style="font-size: 0.875rem; font-weight: 400; color: var(--text-muted);">Pending</span></div>
+          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">
+            Approved: {{ request_counts.approved }} | Rejected: {{ request_counts.rejected }}
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============ FUNNY LEAVE ANIMATION OVERLAY ============ -->
+  {% if latest_leave_status %}
+  <div id="leave-anim-overlay" class="leave-anim-overlay" style="display:none;" onclick="dismissLeaveAnim()">
+    <div class="leave-anim-box" onclick="event.stopPropagation()">
+
+      {% if latest_leave_status == 'Approved' %}
+      <!-- ===== APPROVED: PARTY MODE ===== -->
+      <div class="confetti-container" id="confetti-container"></div>
+      <div class="anim-emoji anim-bounce">🥳</div>
+      <h2 class="anim-title anim-title-happy">Vacation Mode ON!</h2>
+      <p class="anim-subtitle" style="color: #10b981;">Your leave has been <strong>Approved</strong>! 🎉🏖️</p>
+      <p class="anim-funny-text">Boss said YES! Time to pretend you don't have emails 📧🚫</p>
+      <div class="anim-dancing">💃🕺💃🕺💃</div>
+
+      {% elif latest_leave_status == 'Rejected' %}
+      <!-- ===== REJECTED: SAD BUT FUNNY ===== -->
+      <div class="rain-container" id="rain-container"></div>
+      <div class="anim-emoji anim-shake">😭</div>
+      <h2 class="anim-title anim-title-sad">Back to Work...</h2>
+      <p class="anim-subtitle" style="color: #ef4444;">Your leave has been <strong>Rejected</strong> 💔</p>
+      <p class="anim-funny-text">Your desk missed you too much! 🖥️❤️ It started crying...</p>
+      <div class="anim-dancing">🪑💻📎🪑💻</div>
+      {% endif %}
+
+      <button class="anim-dismiss-btn" onclick="dismissLeaveAnim()">
+        {% if latest_leave_status == 'Approved' %}
+        OK, Let me pack! 🧳
+        {% else %}
+        *sigh* Fine... 😤
+        {% endif %}
+      </button>
+    </div>
+  </div>
+  {% endif %}
+
+  <style>
+    /* ========== OVERLAY ========== */
+    .leave-anim-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: overlayFadeIn 0.4s ease;
+    }
+
+    @keyframes overlayFadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    /* ========== ANIMATION BOX ========== */
+    .leave-anim-box {
+      background: linear-gradient(135deg, #ffffff, #f8fafc);
+      border-radius: 1.5rem;
+      padding: 2.5rem 3rem;
+      text-align: center;
+      max-width: 460px;
+      width: 90%;
+      position: relative;
+      overflow: hidden;
+      box-shadow:
+        0 25px 50px -12px rgba(0, 0, 0, 0.25),
+        0 0 0 1px rgba(255, 255, 255, 0.8) inset;
+      animation: boxEntry 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
+      perspective: 800px;
+    }
+
+    @keyframes boxEntry {
+      0% {
+        opacity: 0;
+        transform: scale(0.3) rotateY(90deg) translateZ(-200px);
+      }
+
+      60% {
+        transform: scale(1.08) rotateY(-10deg) translateZ(30px);
+      }
+
+      100% {
+        opacity: 1;
+        transform: scale(1) rotateY(0deg) translateZ(0);
+      }
+    }
+
+    /* ========== EMOJI ========== */
+    .anim-emoji {
+      font-size: 5rem;
+      margin-bottom: 0.5rem;
+      display: inline-block;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.15));
+    }
+
+    .anim-bounce {
+      animation: emojiBounce 0.8s ease infinite alternate;
+    }
+
+    @keyframes emojiBounce {
+      0% {
+        transform: translateY(0) scale(1) rotateZ(0deg);
+      }
+
+      50% {
+        transform: translateY(-25px) scale(1.15) rotateZ(5deg);
+      }
+
+      100% {
+        transform: translateY(-30px) scale(1.2) rotateZ(-5deg);
+      }
+    }
+
+    .anim-shake {
+      animation: emojiShake 0.5s ease infinite;
+    }
+
+    @keyframes emojiShake {
+
+      0%,
+      100% {
+        transform: translateX(0) rotateZ(0deg);
+      }
+
+      25% {
+        transform: translateX(-8px) rotateZ(-10deg);
+      }
+
+      75% {
+        transform: translateX(8px) rotateZ(10deg);
+      }
+    }
+
+    /* ========== TEXT ========== */
+    .anim-title {
+      font-size: 1.8rem;
+      font-weight: 800;
+      margin: 0.5rem 0;
+      letter-spacing: -0.02em;
+    }
+
+    .anim-title-happy {
+      background: linear-gradient(135deg, #10b981, #3b82f6, #8b5cf6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: titlePulse 2s ease infinite;
+    }
+
+    @keyframes titlePulse {
+
+      0%,
+      100% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.05);
+      }
+    }
+
+    .anim-title-sad {
+      background: linear-gradient(135deg, #6b7280, #374151);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: titleDroop 3s ease infinite;
+    }
+
+    @keyframes titleDroop {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(5px);
+      }
+    }
+
+    .anim-subtitle {
+      font-size: 1rem;
+      margin: 0.5rem 0;
+    }
+
+    .anim-funny-text {
+      color: #64748b;
+      font-size: 0.9rem;
+      margin: 1rem 0;
+      font-style: italic;
+    }
+
+    .anim-dancing {
+      font-size: 1.5rem;
+      letter-spacing: 0.3rem;
+      animation: dancingText 1s ease infinite alternate;
+      margin: 0.5rem 0;
+    }
+
+    @keyframes dancingText {
+      0% {
+        transform: translateY(0) rotateX(0deg);
+      }
+
+      100% {
+        transform: translateY(-8px) rotateX(10deg);
+      }
+    }
+
+    /* ========== DISMISS BUTTON ========== */
+    .anim-dismiss-btn {
+      display: inline-block;
+      margin-top: 1.5rem;
+      padding: 0.75rem 2rem;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      color: white;
+      box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+      transform-style: preserve-3d;
+    }
+
+    .anim-dismiss-btn:hover {
+      transform: translateY(-3px) scale(1.05);
+      box-shadow: 0 8px 25px rgba(59, 130, 246, 0.5);
+    }
+
+    .anim-dismiss-btn:active {
+      transform: translateY(0) scale(0.97);
+    }
+
+    /* ========== CONFETTI ========== */
+    .confetti-container {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      top: -10px;
+      border-radius: 2px;
+      animation: confettiFall linear forwards;
+    }
+
+    @keyframes confettiFall {
+      0% {
+        transform: translateY(0) rotateZ(0deg) rotateX(0deg);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translateY(500px) rotateZ(720deg) rotateX(360deg);
+        opacity: 0;
+      }
+    }
+
+    /* ========== RAIN ========== */
+    .rain-container {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .rain-drop {
+      position: absolute;
+      width: 2px;
+      height: 18px;
+      top: -20px;
+      background: linear-gradient(to bottom, transparent, #93c5fd);
+      border-radius: 0 0 2px 2px;
+      animation: rainFall linear infinite;
+    }
+
+    @keyframes rainFall {
+      0% {
+        transform: translateY(0);
+        opacity: 0.7;
+      }
+
+      100% {
+        transform: translateY(450px);
+        opacity: 0;
+      }
+    }
+  </style>
+
+  <script>
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebar-overlay');
+      sidebar.classList.toggle('active');
+      overlay.classList.toggle('active');
+    }
+
+    // ============ LEAVE ANIMATION LOGIC ============
+    (function () {
+      const overlay = document.getElementById('leave-anim-overlay');
+      if (!overlay) return;
+
+      const leaveId = '{{ latest_leave_id or "" }}';
+      const leaveStatus = '{{ latest_leave_status or "" }}';
+      if (!leaveId || !leaveStatus) return;
+
+      // Only show once per leave decision (stored in localStorage)
+      const storageKey = 'leave_anim_seen_' + leaveId;
+      if (localStorage.getItem(storageKey)) return;
+
+      // Show the overlay
+      overlay.style.display = 'flex';
+      localStorage.setItem(storageKey, 'true');
+
+      // Generate confetti or rain
+      if (leaveStatus === 'Approved') {
+        generateConfetti();
+      } else if (leaveStatus === 'Rejected') {
+        generateRain();
+      }
+
+      // Auto-dismiss after 8 seconds
+      setTimeout(dismissLeaveAnim, 8000);
+    })();
+
+    function dismissLeaveAnim() {
+      const overlay = document.getElementById('leave-anim-overlay');
+      if (overlay) {
+        overlay.style.animation = 'overlayFadeIn 0.3s ease reverse';
+        setTimeout(() => { overlay.style.display = 'none'; }, 280);
+      }
+    }
+
+    function generateConfetti() {
+      const container = document.getElementById('confetti-container');
+      if (!container) return;
+      const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4'];
+      for (let i = 0; i < 60; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + '%';
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+        piece.style.animationDelay = (Math.random() * 2) + 's';
+        piece.style.width = (Math.random() * 8 + 5) + 'px';
+        piece.style.height = (Math.random() * 8 + 5) + 'px';
+        const shapes = ['50%', '2px', '0'];
+        piece.style.borderRadius = shapes[Math.floor(Math.random() * shapes.length)];
+        container.appendChild(piece);
+      }
+    }
+
+    function generateRain() {
+      const container = document.getElementById('rain-container');
+      if (!container) return;
+      for (let i = 0; i < 40; i++) {
+        const drop = document.createElement('div');
+        drop.className = 'rain-drop';
+        drop.style.left = Math.random() * 100 + '%';
+        drop.style.animationDuration = (Math.random() * 0.8 + 0.6) + 's';
+        drop.style.animationDelay = (Math.random() * 2) + 's';
+        drop.style.height = (Math.random() * 12 + 10) + 'px';
+        container.appendChild(drop);
+      }
+    }
+  </script>
+</body>
+
+</html>

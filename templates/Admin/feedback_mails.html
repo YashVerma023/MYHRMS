@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Feedback Mail Recipients</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <div class="layout-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+            </path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('employee') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+            </path>
+          </svg>
+          Employees
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="page-header">
+        <div style="display: flex; align-items: center;">
+          <button class="mobile-toggle" onclick="toggleSidebar()">
+            <svg style="width:24px;height:24px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+            </svg>
+          </button>
+          <div>
+            <h1>Feedback Mail Recipients</h1>
+            <p style="color: var(--text-muted); font-size: 0.875rem;">Configure the mail IDs that receive employee
+              feedback, by role and code.</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+          <button type="button" id="runNowBtn" class="btn btn-secondary" onclick="runFeedbackNow()">▶ Send Due Mails
+            Now</button>
+          <button type="button" class="btn btn-primary" onclick="openFeedbackAddModal()">+ Add New Entry</button>
+        </div>
+      </header>
+
+      <div id="alert" class="toast" style="display:none; position: static; margin-bottom: 1.5rem; max-width: none;">
+      </div>
+
+      <h3 class="section-title">Recipient Records</h3>
+
+      <div class="table-drag-wrapper">
+        <table class="employee-table">
+          <thead>
+            <tr>
+              <th>Mail ID</th>
+              <th>Respective Role</th>
+              <th>Respective Code</th>
+              <th>Pending</th>
+              <th style="text-align: right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="feedbackTableBody">
+            {% for entry in feedback_entries %}
+            <tr data-id="{{ entry.id }}">
+              <td style="font-weight: 600;">{{ entry.mail_id }}</td>
+              <td><span class="badge"
+                  style="background: var(--background); color: var(--text-muted); border: 1px solid var(--border);">{{
+                  entry.role }}</span></td>
+              <td>{{ entry.emp_code }}</td>
+              <td>
+                {% if entry.pending and entry.pending > 0 %}
+                <span class="badge" style="background:#fffbeb;color:#92400e;border:1px solid #f59e0b;">{{ entry.pending
+                  }} ({{ entry.pending_users }} user{{ '' if entry.pending_users == 1 else 's' }})</span>
+                {% else %}
+                <span class="badge" style="background:#ecfdf5;color:#065f46;border:1px solid #10b981;">0</span>
+                {% endif %}
+              </td>
+              <td style="text-align: right;">
+                <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                  <button class="btn btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.75rem;"
+                    onclick="openFeedbackEditModal({{ entry.id }}, '{{ entry.mail_id }}', '{{ entry.role }}', '{{ entry.emp_code }}')">Edit</button>
+                  <button class="btn btn-primary"
+                    style="padding: 0.35rem 0.75rem; font-size: 0.75rem; background: var(--danger); border-color: var(--danger);"
+                    onclick="deleteFeedbackEntry({{ entry.id }})">Delete</button>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+            {% if not feedback_entries %}
+            <tr>
+              <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No feedback mail
+                recipients configured yet.</td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div id="feedbackModal" class="modal-overlay" style="display:none;">
+    <div class="modal-content" style="max-width: 450px;">
+      <button type="button" id="feedbackModalClose" class="modal-close" aria-label="Close modal">&times;</button>
+      <h2 id="modalTitle" style="margin-bottom: 1.5rem;">Add Feedback Mail Entry</h2>
+      <form id="feedbackForm">
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label
+            style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem;">Mail
+            ID</label>
+          <input type="email" id="mail_id" name="mail_id" required placeholder="e.g. manager@company.com"
+            style="width: 100%; padding: 0.625rem; border: 1px solid var(--border); border-radius: 0.5rem;">
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label
+            style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem;">Respective
+            Role</label>
+          <select id="role" name="role" required
+            style="width: 100%; padding: 0.625rem; border: 1px solid var(--border); border-radius: 0.5rem;">
+            <option value="">-- Select Role --</option>
+            <option value="Admin">Admin</option>
+            <option value="Manager">Manager</option>
+            <option value="User">User</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 2rem;">
+          <label
+            style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem;">Respective
+            Code</label>
+          <input type="text" id="emp_code" name="emp_code" required placeholder="e.g. EMP001"
+            style="width: 100%; padding: 0.625rem; border: 1px solid var(--border); border-radius: 0.5rem;">
+        </div>
+        <div style="display: flex; gap: 1rem;">
+          <button type="button" id="feedbackModalCancel" class="btn btn-secondary" style="flex: 1;">Cancel</button>
+          <button type="submit" class="btn btn-primary" style="flex: 1;">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebar-overlay');
+      sidebar.classList.toggle('active');
+      overlay.classList.toggle('active');
+    }
+
+    let currentEditId = null;
+
+    function showAlert(message, type = 'success') {
+      const alert = document.getElementById('alert');
+      alert.textContent = message;
+      alert.className = `toast ${type}`;
+      alert.style.display = 'block';
+      alert.style.borderLeftColor = (type === 'success') ? 'var(--success)' : 'var(--danger)';
+      setTimeout(() => { alert.style.display = 'none'; }, 3000);
+    }
+
+    const feedbackModal = document.getElementById('feedbackModal');
+    const feedbackForm = document.getElementById('feedbackForm');
+    const feedbackModalClose = document.getElementById('feedbackModalClose');
+    const feedbackModalCancel = document.getElementById('feedbackModalCancel');
+
+    function openFeedbackAddModal() {
+      currentEditId = null;
+      document.getElementById('modalTitle').textContent = 'Add Feedback Mail Entry';
+      feedbackForm.reset();
+      feedbackModal.style.display = 'flex';
+    }
+
+    function openFeedbackEditModal(id, mailId, role, empCode) {
+      currentEditId = id;
+      document.getElementById('modalTitle').textContent = 'Edit Feedback Mail Entry';
+      document.getElementById('mail_id').value = mailId;
+      document.getElementById('role').value = role;
+      document.getElementById('emp_code').value = empCode;
+      feedbackModal.style.display = 'flex';
+    }
+
+    function closeFeedbackModal() {
+      currentEditId = null;
+      feedbackForm.reset();
+      feedbackModal.style.display = 'none';
+    }
+
+    function runFeedbackNow() {
+      const btn = document.getElementById('runNowBtn');
+      const original = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Sending…';
+      fetch('/feedback_mails/run', { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            showAlert(
+              `Run complete — ${data.employees_due} due, ${data.mails_sent} employee/manager mail(s) sent, ` +
+              `admin summary ${data.admin_mail_sent ? 'sent' : 'not sent'}.`,
+              data.errors && data.errors.length ? 'error' : 'success'
+            );
+          } else {
+            showAlert(data.message || 'Run failed', 'error');
+          }
+        })
+        .catch(err => showAlert('Run failed: ' + err, 'error'))
+        .finally(() => { btn.disabled = false; btn.textContent = original; });
+    }
+
+    function deleteFeedbackEntry(id) {
+      if (confirm('Permanently delete this entry?')) {
+        fetch(`/feedback_mails/delete/${id}`, { method: 'POST' })
+          .then(res => res.json())
+          .then(data => {
+            if (data.success) { location.reload(); }
+            else { showAlert(data.message, 'error'); }
+          });
+      }
+    }
+
+    feedbackForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      const payload = {
+        mail_id: formData.get('mail_id'),
+        role: formData.get('role'),
+        emp_code: formData.get('emp_code')
+      };
+
+      const url = currentEditId ? `/feedback_mails/update/${currentEditId}` : '/feedback_mails/add';
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) { location.reload(); }
+          else { showAlert(data.message, 'error'); }
+        });
+    });
+
+    feedbackModalClose.addEventListener('click', closeFeedbackModal);
+    feedbackModalCancel.addEventListener('click', closeFeedbackModal);
+
+    feedbackModal.addEventListener('click', function (e) {
+      if (e.target === feedbackModal) {
+        closeFeedbackModal();
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && feedbackModal.style.display === 'flex') {
+        closeFeedbackModal();
+      }
+    });
+
+    setTimeout(() => {
+      document.querySelectorAll('.toast').forEach(t => t.style.display = 'none');
+    }, 3000);
+  </script>
+
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

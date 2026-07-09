@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - User Management</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    /* Center the search bar + table as one unit; the block shrinks to the
+       table's width so the search bar spans exactly the table width. */
+    .su-center {
+      width: fit-content;
+      max-width: 100%;
+      margin: 0 auto;
+    }
+
+    /* System Users: size columns to their content so there are no wide,
+       empty gaps inside cells (table packs to its content instead of stretching). */
+    .employee-table {
+      width: auto;
+      min-width: 0;
+      /* center the whole table within the page */
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    /* center header + cell content, and the values inside inputs/selects */
+    .employee-table th,
+    .employee-table td {
+      text-align: center;
+    }
+
+    .employee-table td input,
+    .employee-table td select {
+      text-align: center;
+      text-align-last: center;
+    }
+
+    .employee-table td select {
+      min-width: 120px;
+    }
+
+    .employee-table td input[name="emp_name"] {
+      min-width: 150px;
+    }
+
+    .employee-table td input[name="pmail"] {
+      min-width: 230px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="layout-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+            </path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('employee') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+            </path>
+          </svg>
+          Employees
+        </a>
+        <a href="{{ url_for('admin_users') }}" class="nav-link active">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z">
+            </path>
+          </svg>
+          User Roles
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="page-header">
+        <div>
+          <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+            <h1>System Users</h1>
+            {% with companies = picker_companies %}{% include 'Admin/_company_picker.html' %}{% endwith %}
+          </div>
+          <p style="color: var(--text-muted); font-size: 0.875rem;">Manage platform access, roles, and credentials.</p>
+        </div>
+        <div class="header-actions">
+          <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">← Back</a>
+        </div>
+      </header>
+
+      <div class="su-center">
+        <div class="employee-controls" style="justify-content: center; margin-bottom: 1rem;">
+          <input type="text" id="globalSearch" class="search-input" placeholder="Search across all fields..."
+            style="width: 100%; max-width: none;">
+        </div>
+
+        <div class="table-drag-wrapper">
+          <table class="employee-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Full Name</th>
+              <th>Email Address</th>
+              <th>System Role</th>
+              <th>Company</th>
+              <th>Action</th>
+            </tr>
+            <tr class="search-row">
+              <th><input type="text" class="column-search" placeholder="Search..." data-column="0"></th>
+              <th><input type="text" class="column-search" placeholder="Search..." data-column="1"></th>
+              <th><input type="text" class="column-search" placeholder="Search..." data-column="2"></th>
+              <th><input type="text" class="column-search" placeholder="Search..." data-column="3"></th>
+              <th><input type="text" class="column-search" placeholder="Search..." data-column="4"></th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+            <tr data-emp="{{ u.emp_code }}">
+              <td style="font-family: monospace; font-weight: 600;">{{ u.emp_code }}</td>
+              <td><input name="emp_name" value="{{ u.emp_name | default('') }}"
+                  style="font-size: 0.875rem; padding: 0.4rem 0.6rem; border:1px solid transparent; border-radius: 4px; width: 100%;">
+              </td>
+              <td><input name="pmail" value="{{ u.pmail | default('') }}"
+                  style="font-size: 0.875rem; padding: 0.4rem 0.6rem; border:1px solid transparent; border-radius: 4px; width: 100%;">
+              </td>
+              <td>
+                <select name="Role"
+                  style="font-size: 0.875rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 4px; width: 100%;">
+                  {% set r = (u.Role or u.role or '').lower() %}
+                  <option value="super_admin" {{ 'selected' if r=='super_admin' }}>Super Admin</option>
+                  <option value="admin" {{ 'selected' if r=='admin' }}>Admin</option>
+                  <option value="manager" {{ 'selected' if r=='manager' }}>Manager</option>
+                  <option value="user" {{ 'selected' if r=='user' }}>User</option>
+                </select>
+              </td>
+              <td>
+                <select name="company"
+                  style="font-size: 0.875rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 4px; width: 100%;">
+                  {% for c in companies %}
+                  <option value="{{ c }}" {% if (u.company or '') == c %}selected{% endif %}>{{ c }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td style="text-align: center;">
+                <div style="display: flex; gap: 0.5rem; justify-content: center;">
+                  <button class="btn btn-primary btn-save"
+                    style="padding: 0.5rem 1rem; font-size: 0.75rem;">Save</button>
+                  <button class="btn btn-secondary btn-delete"
+                    style="padding: 0.5rem 1rem; font-size: 0.75rem; color: var(--danger);">Delete</button>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    async function postJSON(url, data) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.message || ('HTTP ' + res.status));
+      return j;
+    }
+
+    document.addEventListener('click', async (e) => {
+      const row = e.target.closest('tr[data-emp]');
+      if (!row) return;
+      const emp_code = row.getAttribute('data-emp');
+
+      if (e.target.classList.contains('btn-save')) {
+        const emp_name = row.querySelector('input[name="emp_name"]').value.trim();
+        const pmail = row.querySelector('input[name="pmail"]').value.trim();
+        const role = row.querySelector('select[name="Role"]').value;
+        const company = row.querySelector('select[name="company"]').value;
+        try {
+          const resp = await postJSON('{{ url_for("admin_users_update") }}', { emp_code, emp_name, pmail, Role: role, company });
+          alert(resp.message || 'Settings updated successfully.');
+        } catch (err) { alert('Update failed: ' + err.message); }
+      }
+
+      if (e.target.classList.contains('btn-delete')) {
+        if (!confirm('Permanently delete user ' + emp_code + '?')) return;
+        try {
+          const resp = await postJSON('{{ url_for("admin_users_delete") }}', { emp_code });
+          row.remove();
+        } catch (err) { alert('Delete failed: ' + err.message); }
+      }
+    });
+
+    // Real-time filtering logic
+    document.addEventListener('DOMContentLoaded', function () {
+      const globalSearch = document.getElementById('globalSearch');
+      const columnSearches = document.querySelectorAll('.column-search');
+      const rows = document.querySelectorAll('.employee-table tbody tr');
+
+      function filterTable() {
+        const globalQuery = globalSearch.value.toLowerCase();
+        const colQueries = Array.from(columnSearches).map(input => ({
+          index: parseInt(input.dataset.column),
+          value: input.value.toLowerCase()
+        }));
+
+        rows.forEach(row => {
+          const cells = Array.from(row.cells);
+          const text = row.textContent.toLowerCase();
+
+          const matchesGlobal = text.includes(globalQuery);
+          const matchesColumns = colQueries.every(q => {
+            if (!q.value) return true;
+            // For columns with inputs, we need to check the input value
+            const cell = cells[q.index];
+            const input = cell.querySelector('input, select');
+            const cellText = input ? (input.value || '') : cell.textContent;
+            return cellText.toLowerCase().includes(q.value);
+          });
+
+          row.style.display = (matchesGlobal && matchesColumns) ? '' : 'none';
+        });
+      }
+
+      globalSearch.addEventListener('input', filterTable);
+      columnSearches.forEach(input => input.addEventListener('input', filterTable));
+
+      // Also update on change for select/input values that aren't text
+      document.querySelectorAll('.employee-table input, .employee-table select').forEach(el => {
+        el.addEventListener('change', filterTable);
+      });
+    });
+  </script>
+</body>
+
+</html>

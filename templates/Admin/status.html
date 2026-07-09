@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My HRMS - Status Management</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+    <style>
+        #statusTable input,
+        #statusTable select {
+            border: 1px solid var(--border);
+            border-radius: 0.375rem;
+            padding: 0.35rem 0.5rem;
+            font-size: 0.875rem;
+            width: 100%;
+            transition: var(--transition);
+        }
+
+        #statusTable input:focus,
+        #statusTable select:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+        }
+
+        #statusTable input[readonly] {
+            background: var(--background);
+            border-color: transparent;
+            cursor: default;
+        }
+    </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+    <div class="layout-wrapper">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>My HRMS</h2>
+            </div>
+            <nav>
+                <a href="{{ url_for('dashboard') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+                        </path>
+                    </svg>
+                    Dashboard
+                </a>
+                <a href="{{ url_for('employee') }}" class="nav-link active">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+                        </path>
+                    </svg>
+                    Employees
+                </a>
+                <a href="{{ url_for('attendance') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                    Attendance
+                </a>
+                <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+                <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                        </path>
+                    </svg>
+                    Logout
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="page-header">
+                <div>
+                    <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+                        <h1>Employee Status</h1>
+                        {% include 'Admin/_company_picker.html' %}
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 0.875rem;">Monitor active/inactive status and last
+                        dates of joining</p>
+                </div>
+                <div class="header-actions">
+          <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+          <button class="btn btn-danger" id="deleteBtn" onclick="confirmDelete()" disabled>Delete
+                        Selected</button>
+                    <button class="btn btn-primary" onclick="saveStatusChanges()">Save Changes</button>
+        </div>
+            </header>
+
+            <div id="banner" class="toast"
+                style="display:none; position: static; margin-bottom: 1.5rem; max-width: none;"></div>
+
+            <div class="table-drag-wrapper">
+                <table class="employee-table" id="statusTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px; text-align: center;">
+                                <input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)">
+                            </th>
+                            <th>Employee Code</th>
+                            <th>Employee Name</th>
+                            <th>DOJ</th>
+                            <th>C_DOJ</th>
+                            <th>Last DOJ</th>
+                            <th>Work Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 2rem;">Loading data...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let CHANGES = {};
+        let SELECTED_WORKERS = new Set();
+
+        function showBanner(kind, msg) {
+            const b = document.getElementById('banner');
+            b.className = 'toast ' + kind;
+            b.textContent = msg;
+            b.style.display = 'block';
+            b.style.borderLeftColor = (kind === 'ok') ? 'var(--success)' : (kind === 'warn' ? 'var(--warning)' : 'var(--danger)');
+        }
+
+        function toggleSelectAll(master) {
+            const checkboxes = document.querySelectorAll('.row-checkbox');
+            SELECTED_WORKERS.clear();
+            checkboxes.forEach(cb => {
+                cb.checked = master.checked;
+                if (master.checked) {
+                    const code = cb.closest('tr').getAttribute('data-emp');
+                    SELECTED_WORKERS.add(code);
+                }
+            });
+            updateDeleteButton();
+        }
+
+        function toggleRowSelection(cb) {
+            const code = cb.closest('tr').getAttribute('data-emp');
+            if (cb.checked) {
+                SELECTED_WORKERS.add(code);
+            } else {
+                SELECTED_WORKERS.delete(code);
+            }
+            updateDeleteButton();
+
+            // Sync master checkbox
+            const master = document.getElementById('selectAll');
+            const allChecked = document.querySelectorAll('.row-checkbox:checked').length === document.querySelectorAll('.row-checkbox').length;
+            master.checked = allChecked;
+        }
+
+        function updateDeleteButton() {
+            const btn = document.getElementById('deleteBtn');
+            btn.disabled = SELECTED_WORKERS.size === 0;
+            btn.textContent = SELECTED_WORKERS.size > 0 ? `Delete Selected (${SELECTED_WORKERS.size})` : 'Delete Selected';
+        }
+
+        async function confirmDelete() {
+            if (SELECTED_WORKERS.size === 0) return;
+
+            if (confirm(`Are you sure you want to delete the selected ${SELECTED_WORKERS.size} user(s)? This action cannot be undone.`)) {
+                try {
+                    const res = await fetch('/admin/status/delete', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ emp_codes: Array.from(SELECTED_WORKERS) })
+                    });
+                    const payload = await res.json();
+                    if (res.ok && payload.success) {
+                        showBanner('ok', payload.message);
+                        SELECTED_WORKERS.clear();
+                        updateDeleteButton();
+                        document.getElementById('selectAll').checked = false;
+                        setTimeout(loadTable, 1000);
+                    } else {
+                        showBanner('error', 'Delete error: ' + (payload.error || 'Check logs'));
+                    }
+                } catch (e) {
+                    showBanner('error', 'Communication failed with server.');
+                }
+            }
+        }
+
+        document.addEventListener('change', (e) => {
+            const row = e.target.closest('tr[data-emp]');
+            if (!row) return;
+            const code = row.getAttribute('data-emp');
+
+            if (e.target.classList.contains('row-checkbox')) {
+                toggleRowSelection(e.target);
+                return;
+            }
+
+            if (!CHANGES[code]) CHANGES[code] = { emp_code: code };
+
+            if (e.target.classList.contains('fld-ldoj')) CHANGES[code].l_doj = e.target.value || null;
+            if (e.target.classList.contains('status-dd')) CHANGES[code].status = e.target.value;
+        });
+
+        function formatDateDisplay(v) {
+            if (!v) return '-';
+            const d = String(v).split('T')[0];
+            const p = d.split('-');
+            if (p.length !== 3) return d;
+            return `${p[2]}/${p[1]}/${p[0]}`;
+        }
+
+        function renderRows(rows) {
+            const tbody = document.querySelector('#statusTable tbody');
+            if (!rows.length) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 2rem;">No rows found</td></tr>';
+                return;
+            }
+
+            let html = '';
+            rows.forEach(r => {
+                const code = r.emp_code || '';
+                const st = (r.status === 'Inactive') ? 'Inactive' : 'Active';
+                const isSelected = SELECTED_WORKERS.has(code);
+                html += `
+                    <tr data-emp="${code}" class="${isSelected ? 'selected-row' : ''}">
+                        <td style="text-align: center;">
+                            <input type="checkbox" class="row-checkbox" ${isSelected ? 'checked' : ''}>
+                        </td>
+                        <td style="font-weight: 600; font-family: monospace;">${code}</td>
+                        <td style="font-size: 0.875rem;">${r.emp_name || ''}</td>
+                        <td>${formatDateDisplay(r.doj)}</td>
+                        <td>${formatDateDisplay(r.c_doj)}</td>
+                        <td><input type="date" class="fld-ldoj" value="${r.l_doj || ''}"></td>
+                        <td>
+                            <select class="status-dd">
+                                <option value="Active" ${st === 'Active' ? 'selected' : ''}>Active</option>
+                                <option value="Inactive" ${st === 'Inactive' ? 'selected' : ''}>Inactive</option>
+                            </select>
+                        </td>
+                    </tr>`;
+            });
+            tbody.innerHTML = html;
+        }
+
+        async function loadTable() {
+            CHANGES = {};
+            // Keep selection if possible, but for now just clear it for simplicity on main reload
+            // Or only reload the rows without clearing if we want persistent selection
+            try {
+                const res = await fetch('/admin/status/data', { cache: 'no-store' });
+                const payload = await res.json();
+                renderRows(payload.rows || []);
+            } catch (e) {
+                document.querySelector('#statusTable tbody').innerHTML = '<tr><td colspan="7" style="text-align:center; color: var(--danger);">Network error</td></tr>';
+            }
+        }
+
+        async function saveStatusChanges() {
+            const rows = Object.values(CHANGES);
+            if (!rows.length) { showBanner('warn', 'No pending changes to save.'); return; }
+            try {
+                const res = await fetch('/admin/status/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ rows })
+                });
+                const payload = await res.json();
+                if (res.ok && payload.status === 'ok') {
+                    showBanner('ok', 'Successfully updated: ' + payload.updated + ' records.');
+                    CHANGES = {};
+                    setTimeout(loadTable, 1000);
+                    try {
+                        const bc = new BroadcastChannel('status-updates');
+                        bc.postMessage({ type: 'updated', time: Date.now() });
+                        bc.close();
+                    } catch (e) { console.warn('BroadcastChannel not available', e); }
+                    try { localStorage.setItem('status-updates', Date.now().toString()); } catch (e) { /* ignore */ }
+                } else {
+                    showBanner('error', 'Update error: ' + (payload.error || 'Check logs'));
+                }
+            } catch (e) {
+                showBanner('error', 'Communication failed with server.');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadTable);
+    </script>
+
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

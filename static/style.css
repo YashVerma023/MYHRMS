@@ -1,0 +1,237 @@
+/* General Reset and Base Styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background: #f4f7fa;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+/* Common Form Container */
+.login-container, .reset-container {
+  background: #4a69bd;
+  color: white;
+  border-radius: 10px;
+  padding: 40px;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.form-wrapper, .reset-container form {
+  width: 100%;
+}
+
+.login-form h2, .reset-container h2 {
+  text-align: center;
+  margin-bottom: 20px;
+  font-size: 28px;
+  color: white;
+}
+
+.login-form label, .reset-container label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: bold;
+}
+
+.login-form input[type="text"],
+.login-form input[type="password"],
+.login-form input[type="email"],
+.reset-container input[type="email"],
+.reset-container input[type="password"],
+.reset-container input[type="text"] {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 20px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  font-size: 16px;
+  outline: none;
+  color: #333;
+}
+
+.login-form input:focus,
+.reset-container input:focus {
+  border-color: #6c89ec;
+}
+
+.options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+
+.options a {
+  color: #cce7ff;
+  text-decoration: none;
+}
+
+.login-form button,
+.reset-container button {
+  width: 100%;
+  padding: 12px;
+  background: #6c89ec;
+  border: none;
+  border-radius: 5px;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.login-form button:hover,
+.reset-container button:hover {
+  background: #5870c7;
+}
+
+.flash-message {
+  background-color: #ffdddd;
+  color: #800000;
+  padding: 10px;
+  border-radius: 5px;
+  margin-bottom: 15px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.reset-container a {
+  color: #fff;
+  text-decoration: underline;
+  display: block;
+  margin-top: 15px;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Password Wrapper (for eye toggle emoji) */
+.password-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.password-wrapper input {
+  width: 100%;
+  padding-right: 40px; /* space for toggle icon */
+}
+
+.toggle-password {
+  position: absolute;
+  right: 12px;
+  top: 10px; /* tweak this based on your input height */
+  transform: none;
+  font-size: 18px;
+  cursor: pointer;
+  user-select: none;
+  line-height: 1;
+  color: #333;
+  background-color: transparent;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .login-form, .reset-container {
+    padding: 20px;
+  }
+
+  .login-form h2, .reset-container h2 {
+    font-size: 24px;
+  }
+
+  .login-form label, .reset-container label {
+    font-size: 14px;
+  }
+
+  .login-form input,
+  .reset-container input {
+    font-size: 15px;
+    padding: 12px;
+  }
+
+  .options {
+    flex-direction: column;
+    font-size: 12px;
+  }
+
+  .login-form button,
+  .reset-container button {
+    font-size: 14px;
+  }
+
+  .flash-message {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-form h2, .reset-container h2 {
+    font-size: 22px;
+  }
+
+  .login-form input,
+  .reset-container input {
+    font-size: 14px;
+    padding: 10px;
+  }
+
+  .login-form button,
+  .reset-container button {
+    font-size: 14px;
+  }
+
+  .options a,
+  .reset-container a {
+    font-size: 12px;
+  }
+
+  .flash-message {
+    font-size: 10px;
+  }
+}
+
+/* Login page specific styles */
+.header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.role-selector {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.role-selector label {
+  margin: 0;
+}
+
+.role-selector select {
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background-color: white;
+  transition: border-color 0.3s ease;
+}
+
+.role-selector select:focus {
+  outline: none;
+  border-color: #4a69bd;
+  box-shadow: 0 0 5px rgba(74, 105, 189, 0.3);
+}
+
+.role-selector select:valid {
+  border-color: #28a745;
+}

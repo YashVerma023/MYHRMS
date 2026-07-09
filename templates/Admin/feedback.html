@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Feedback (Admin)</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    .filter-bar {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      margin-bottom: 1.5rem;
+    }
+
+    .filter-bar .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .filter-bar label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .filter-bar select,
+    .filter-bar input {
+      padding: 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      min-width: 11rem;
+    }
+  </style>
+</head>
+
+<body data-role="{{ session.get('role', 'admin') }}">
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <div class="layout-wrapper">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+            </path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('feedback_admin_dashboard') }}" class="nav-link active">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 3v-3z">
+            </path>
+          </svg>
+          Feedback
+        </a>
+        <a href="{{ url_for('feedback_reports') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 17v-6m4 6V7m4 10v-3M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+          </svg>
+          Reports
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-header">
+        <div style="display: flex; align-items: center;">
+          <button class="mobile-toggle" onclick="toggleSidebar()">
+            <svg style="width:24px;height:24px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+            </svg>
+          </button>
+          <div>
+            <h1>Feedback Tracking</h1>
+            <p style="color: var(--text-muted); font-size: 0.875rem;">All employee feedback records across managers.</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <a href="{{ url_for('feedback_reports') }}" class="btn btn-secondary">📊 Reports</a>
+        </div>
+      </header>
+
+      <div id="alert" class="toast" style="display:none; position: static; margin-bottom: 1.5rem; max-width: none;">
+      </div>
+
+      <div class="dashboard-grid" style="margin-bottom: 1.5rem;">
+        <div class="card card-yellow">
+          <div class="card-title">📋 Total Pending Feedback</div>
+          <div class="card-value">{{ total_pending }}</div>
+          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">Across all managers</div>
+        </div>
+      </div>
+
+      <form method="GET" action="{{ url_for('feedback_admin_dashboard') }}" class="filter-bar">
+        <div class="form-group">
+          <label>Status</label>
+          <select name="status">
+            <option value="" {{ 'selected' if not f_status }}>All</option>
+            <option value="Pending" {{ 'selected' if f_status == 'Pending' }}>Pending</option>
+            <option value="Completed" {{ 'selected' if f_status == 'Completed' }}>Completed</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Manager</label>
+          <select name="manager_code">
+            <option value="">All Managers</option>
+            {% for m in managers %}
+            <option value="{{ m.manager_code }}" {{ 'selected' if f_manager == m.manager_code }}>{{ m.manager_name }}
+              ({{ m.manager_code }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Due Month</label>
+          <input type="month" name="month" value="{{ f_month }}">
+        </div>
+        <button type="submit" class="btn btn-primary">Apply Filters</button>
+        <a href="{{ url_for('feedback_admin_dashboard') }}" class="btn btn-secondary">Reset</a>
+      </form>
+
+      <h3 class="section-title">Feedback Records</h3>
+
+      <div class="table-drag-wrapper">
+        <table class="employee-table">
+          <thead>
+            <tr>
+              <th>Employee Code</th>
+              <th>Employee Name</th>
+              <th>Manager Name</th>
+              <th>Feedback Cycle</th>
+              <th>Due Date</th>
+              <th>Status</th>
+              <th>Completed By</th>
+              <th>Completed On</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rows %}
+            <tr data-id="{{ r.id }}">
+              <td style="font-weight: 600;">{{ r.employee_code }}</td>
+              <td>{{ r.employee_name }}</td>
+              <td>{{ r.manager_name }}</td>
+              <td><span class="badge"
+                  style="background: var(--background); color: var(--text-muted); border: 1px solid var(--border);">{{
+                  r.feedback_cycle }}</span></td>
+              <td>{{ r.due_date.strftime('%d-%b-%Y') if r.due_date else '' }}</td>
+              <td>
+                {% if r.status == 'Completed' %}
+                <span class="badge" style="background:#ecfdf5;color:#065f46;border:1px solid #10b981;">Completed</span>
+                {% else %}
+                <span class="badge" style="background:#fffbeb;color:#92400e;border:1px solid #f59e0b;">Pending</span>
+                {% endif %}
+              </td>
+              <td>{{ r.completed_by or '—' }}</td>
+              <td>{{ r.completed_on.strftime('%d-%b-%Y %H:%M') if r.completed_on else '—' }}</td>
+              <td style="text-align: right;">
+                {% if r.status == 'Pending' %}
+                <button class="btn btn-primary" style="padding: 0.35rem 0.75rem; font-size: 0.75rem;"
+                  onclick="markDone({{ r.id }}, this)">Feedback Done</button>
+                {% else %}
+                <span style="color: var(--text-muted); font-size: 0.75rem;">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+            {% if not rows %}
+            <tr>
+              <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No records match the
+                filters.</td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('active');
+      document.getElementById('sidebar-overlay').classList.toggle('active');
+    }
+
+    function showAlert(message, type = 'success') {
+      const alert = document.getElementById('alert');
+      alert.textContent = message;
+      alert.className = `toast ${type}`;
+      alert.style.display = 'block';
+      alert.style.borderLeftColor = (type === 'success') ? 'var(--success)' : 'var(--danger)';
+      setTimeout(() => { alert.style.display = 'none'; }, 3500);
+    }
+
+    function markDone(id, btn) {
+      if (!confirm('Mark this feedback as completed?')) return;
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      fetch(`/api/feedback/complete/${id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      })
+        .then(res => res.json().then(d => ({ status: res.status, body: d })))
+        .then(({ status, body }) => {
+          if (body.success) {
+            showAlert('Feedback marked as completed.', 'success');
+            setTimeout(() => location.reload(), 800);
+          } else {
+            showAlert(body.message || 'Could not complete feedback.', 'error');
+            if (status === 409) { setTimeout(() => location.reload(), 800); }
+            else { btn.disabled = false; btn.textContent = 'Feedback Done'; }
+          }
+        })
+        .catch(err => {
+          showAlert('Request failed: ' + err, 'error');
+          btn.disabled = false; btn.textContent = 'Feedback Done';
+        });
+    }
+  </script>
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

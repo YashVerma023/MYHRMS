@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Incentive Management</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    .page-header {
+      align-items: flex-start;
+    }
+
+    .incentive-top-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .card-subtext {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      margin-top: -0.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      align-items: end;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .control-group label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .control-group select {
+      width: 100%;
+      padding: 0.75rem 0.875rem;
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      background: var(--surface);
+      color: var(--text-main);
+      font-size: 0.95rem;
+    }
+
+    .filter-actions {
+      display: flex;
+      align-items: end;
+    }
+
+    .filter-actions .btn {
+      min-height: 46px;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .view-records-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 100%;
+    }
+
+    .view-records-card p {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .view-records-meta {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 0.75rem;
+    }
+
+    .preview-card {
+      margin-top: 0;
+    }
+
+    .preview-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: flex-start;
+      margin-bottom: 1rem;
+    }
+
+    .preview-status {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      margin: 0;
+    }
+
+    .table-container {
+      border-radius: 0.75rem;
+      overflow-x: auto;
+    }
+
+    .empty-preview {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 220px;
+      padding: 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+      border: 1px dashed var(--border);
+      border-radius: 0.75rem;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(248, 250, 252, 0.95));
+    }
+
+    .empty-preview strong {
+      display: block;
+      color: var(--text-main);
+      margin-bottom: 0.4rem;
+      font-size: 1rem;
+    }
+
+    .remark-editor {
+      width: 100%;
+      min-width: 180px;
+      min-height: 64px;
+      resize: vertical;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 0.5rem;
+      font: inherit;
+      background: white;
+      color: var(--text-main);
+    }
+
+    .remark-actions {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      margin-top: 0.5rem;
+    }
+
+    .save-state {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .nism-select {
+      min-width: 90px;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 0.35rem 0.5rem;
+      font: inherit;
+      background: white;
+      color: var(--text-main);
+    }
+
+    .nism-select:disabled,
+    .remark-editor:read-only {
+      opacity: 1;
+      cursor: default;
+    }
+
+    @media (max-width: 960px) {
+      .incentive-top-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .preview-header {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+  <div class="layout-wrapper">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">Dashboard</a>
+        <a href="{{ url_for('employee') }}" class="nav-link">My Profile</a>
+        <a href="{{ url_for('uattendance') }}" class="nav-link">My Attendance</a>
+        <a href="{{ url_for('uleave') }}" class="nav-link">Leave Request</a>
+        <a href="{{ url_for('uinsight') }}" class="nav-link active">My Insights</a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">Logout</a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-header">
+        <div>
+          <h1>Incentive Management</h1>
+          <p style="color: var(--text-muted); font-size: 0.875rem;">{{ emp_name }} ({{ emp_code }})</p>
+        </div>
+        <div class="header-actions" style="margin-left:auto;">
+          <a href="{{ back_url or url_for('uinsight') }}" class="btn btn-secondary">← Back</a>
+        </div>
+      </header>
+
+      <div class="incentive-top-grid">
+        <form method="get" action="{{ url_for('user_incentive_details') }}" class="card card-blue">
+          <div class="card-title">Incentive Filters</div>
+          <p class="card-subtext">Choose the year and month, then click Process to load the preview on this page.</p>
+
+          <input type="hidden" name="processed" value="1">
+
+          <div class="filter-grid">
+            <div class="control-group">
+              <label for="year">Year</label>
+              <select id="year" name="year" required>
+                <option value="">-- Select --</option>
+                {% for y in years %}
+                <option value="{{ y }}" {% if y == year|int %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label for="month">Month</label>
+              <select id="month" name="month" required>
+                <option value="">-- Select --</option>
+                {% for label in [
+                  "January", "February", "March", "April", "May", "June",
+                  "July", "August", "September", "October", "November", "December"
+                ] %}
+                <option value="{{ label }}" {% if month == label %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="filter-actions">
+              <button class="btn btn-secondary" type="button" id="clearFiltersBtn">Clear</button>
+            </div>
+
+            <div class="filter-actions">
+              <button class="btn btn-primary" type="submit">Process</button>
+            </div>
+          </div>
+        </form>
+
+        <section class="card card-green clickable-card view-records-card" id="viewFullRecordsCard" tabindex="0">
+          <div>
+            <div class="card-title">View Full Records</div>
+            <div class="view-records-meta">All Stored Incentive Records</div>
+            <p>Open the full incentive history saved for this employee in the admin incentive table.</p>
+          </div>
+          <div>
+            <button class="btn btn-secondary" type="button" id="viewFullBtn">Open Full Records</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="card card-yellow preview-card">
+        <div class="preview-header">
+          <div>
+            <div class="card-title">Preview</div>
+            <p class="preview-status">
+              {% if preview_requested %}
+                Showing preview for {{ month }} {{ year }}.
+              {% else %}
+                Select the filters and click Process to load the preview here.
+              {% endif %}
+            </p>
+          </div>
+        </div>
+
+        {% if incentive_data %}
+        <div class="table-container">
+          <table class="employee-table">
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th>Month</th>
+                <th>Policy</th>
+                <th>Incentive Amount</th>
+                <th>Red Dot(Month)</th>
+                <th>Red Dot Deduction Amount</th>
+                <th>Absent Days</th>
+                <th>Absent Days(&gt;1.5)</th>
+                <th>Incentive Deduction on Excess leave</th>
+                <th>Previous Incentive({{ previous_incentive_month }})</th>
+                <th>Final Bonus Amount</th>
+                <th>Remarks</th>
+                <th>NISM Certificate</th>
+                <th>Amount to Disburse</th>
+                <th>Carry Forward for {{ carry_forward_month }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in incentive_data %}
+              <tr>
+                <td>{{ row.year }}</td>
+                <td>{{ row.month }}</td>
+                <td>{{ row.policy if row.policy is not none else '-' }}</td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="amount" data-tone-value="{{ row.incentive_amount if row.incentive_amount is not none else 0 }}">{{ row.incentive_amount if row.incentive_amount is not none else '-' }}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="alert" data-tone-value="{{ row.red_dot_month if row.red_dot_month is not none else 0 }}">{{ row.red_dot_month if row.red_dot_month is not none else '-' }}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="deduction" data-tone-value="{{ row.red_dot_deduction_amount if row.red_dot_deduction_amount is not none else 0 }}">{% if row.red_dot_deduction_amount is not none %}{% if row.red_dot_deduction_amount|float > 0 %}-{% endif %}{{ row.red_dot_deduction_amount }}{% else %}-{% endif %}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="alert" data-tone-value="{{ row.absent_days if row.absent_days is not none else 0 }}">{{ row.absent_days if row.absent_days is not none else '-' }}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="alert" data-tone-value="{{ row.absent_days_gt_1_5 if row.absent_days_gt_1_5 is not none else 0 }}">{{ row.absent_days_gt_1_5 if row.absent_days_gt_1_5 is not none else '-' }}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="deduction" data-tone-value="{{ row.incentive_deduction_excess_leave if row.incentive_deduction_excess_leave is not none else 0 }}">{% if row.incentive_deduction_excess_leave is not none %}{% if row.incentive_deduction_excess_leave|float > 0 %}-{% endif %}{{ row.incentive_deduction_excess_leave }}{% else %}-{% endif %}</span></td>
+                <td>{{ row.previous_incentive_carry_forward if row.previous_incentive_carry_forward is not none else '-' }}</td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="amount" data-tone-value="{{ row.final_bonus_amount if row.final_bonus_amount is not none else 0 }}">{{ row.final_bonus_amount if row.final_bonus_amount is not none else '-' }}</span></td>
+                <td>
+                  <textarea class="remark-editor" readonly>{{ row.remarks or '' }}</textarea>
+                  <div class="remark-actions">
+                    <span class="save-state">View only</span>
+                  </div>
+                </td>
+                <td>
+                  <select class="nism-select" disabled>
+                    <option value="Yes" {% if row.nism_certificate == 'Yes' %}selected{% endif %}>Yes</option>
+                    <option value="No" {% if row.nism_certificate != 'Yes' %}selected{% endif %}>No</option>
+                  </select>
+                </td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="amount" data-tone-value="{{ row.amount_to_disburse if row.amount_to_disburse is not none else 0 }}">{{ row.amount_to_disburse if row.amount_to_disburse is not none else '-' }}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="amount" data-tone-value="{{ row.carry_forward_for_month if row.carry_forward_for_month is not none else 0 }}">{{ row.carry_forward_for_month if row.carry_forward_for_month is not none else '-' }}</span></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-preview">
+          <div>
+            {% if preview_requested %}
+            <strong>Data not found</strong>
+            No data found for the selected month and year.
+            {% else %}
+            <strong>Preview is waiting</strong>
+            The selected month-wise incentive table will appear here after you click Process.
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const yearSelect = document.getElementById('year');
+      const monthSelect = document.getElementById('month');
+      const viewFullBtn = document.getElementById('viewFullBtn');
+      const viewFullCard = document.getElementById('viewFullRecordsCard');
+      const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+
+      function openFullRecords() {
+        const year = yearSelect.value;
+        const month = monthSelect.value;
+
+        let target = `{{ url_for('user_view_full_incentive') }}`;
+        if (year && month) {
+          target += `?year=${encodeURIComponent(year)}&month=${encodeURIComponent(month)}`;
+        }
+        window.location.href = target;
+      }
+
+      viewFullBtn?.addEventListener('click', function (event) {
+        event.stopPropagation();
+        openFullRecords();
+      });
+
+      clearFiltersBtn?.addEventListener('click', function () {
+        window.location.href = `{{ url_for('user_incentive_details') }}`;
+      });
+
+      viewFullCard?.addEventListener('click', openFullRecords);
+      viewFullCard?.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openFullRecords();
+        }
+      });
+    })();
+  </script>
+
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Algo Detailed Log</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    table.employee-table {
+      min-width: max-content;
+    }
+
+    /* Frozen first two columns (Employee Code, Employee Name) */
+    .employee-table th.sticky-col,
+    .employee-table td.sticky-col {
+      position: sticky;
+      z-index: 2;
+      box-sizing: border-box;
+    }
+
+    .employee-table .sticky-col-1 {
+      left: 0;
+      width: 150px;
+      min-width: 150px;
+      max-width: 150px;
+    }
+
+    .employee-table .sticky-col-2 {
+      left: 150px;
+      width: 200px;
+      min-width: 200px;
+      max-width: 200px;
+      box-shadow: 2px 0 4px -2px rgba(0, 0, 0, 0.18);
+    }
+
+    /* Backgrounds so scrolled cells don't show through the frozen columns */
+    .employee-table tbody td.sticky-col {
+      background: var(--surface);
+    }
+
+    .employee-table thead tr:first-child th.sticky-col {
+      background-color: #f8fafc;
+      z-index: 3;
+    }
+
+    .employee-table .search-row th.sticky-col {
+      background-color: var(--surface);
+      z-index: 3;
+    }
+
+    .employee-table td.num,
+    .employee-table th.num {
+      text-align: right;
+    }
+  </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+  <div class="layout-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+            </path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('employee') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+            </path>
+          </svg>
+          Employees
+        </a>
+        <a href="{{ url_for('attendance') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+          </svg>
+          Attendance
+        </a>
+        <a href="{{ url_for('leave') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+            </path>
+          </svg>
+          Leave
+        </a>
+        <a href="{{ url_for('incentive') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1">
+            </path>
+          </svg>
+          Incentives
+        </a>
+        <a href="{{ url_for('algo') }}" class="nav-link active">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 17v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2m32-2v-2a4 4 0 00-4-4h-0.5a4 4 0 00-4 4v2m-16-6a4 4 0 100-8 4 4 0 000 8zm16 0a4 4 0 100-8 4 4 0 000 8z">
+            </path>
+          </svg>
+          Algo
+        </a>
+        <a href="{{ url_for('manage_requests') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"></path>
+          </svg>
+          Requests
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="page-header">
+        <div>
+          <h1>Detailed Algo Log</h1>
+          <p style="color: var(--text-muted); font-size: 0.875rem;">Full monthly algo allocation by employee</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+          <input type="text" id="globalSearch" class="search-input" placeholder="Search algo..."
+            style="max-width: 250px;">
+          <select id="statusFilter" class="search-input" style="max-width: 150px;"
+            onchange="window.location.href='{{ url_for('view_full_algo') }}?status=' + this.value">
+            {% for s in ['Active', 'Inactive', 'All'] %}
+            <option value="{{ s }}" {% if s == selected_status %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+          <a href="{{ url_for('export_algo_detailed') }}?status={{ selected_status }}" class="btn btn-secondary">Download
+            Detailed Log</a>
+          <a href="{{ url_for('algo') }}" class="btn btn-secondary">← Back to Overview</a>
+        </div>
+      </header>
+
+      <div class="table-drag-wrapper">
+        <table class="employee-table">
+          <thead>
+            <tr>
+              <th class="sticky-col sticky-col-1">Employee Code</th>
+              <th class="sticky-col sticky-col-2">Employee Name</th>
+              <th>Payroll</th>
+              <th>Consideration Month</th>
+              {% for m in month_cols %}<th class="num">{{ m }}</th>{% endfor %}
+            </tr>
+            <tr class="search-row">
+              <th class="sticky-col sticky-col-1"><input type="text" class="column-search" placeholder="Code..."
+                  data-column="0"></th>
+              <th class="sticky-col sticky-col-2"><input type="text" class="column-search" placeholder="Name..."
+                  data-column="1"></th>
+              <th><input type="text" class="column-search" placeholder="Payroll..." data-column="2"></th>
+              <th><input type="text" class="column-search" placeholder="Month..." data-column="3"></th>
+              {% for m in month_cols %}<th></th>{% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% if not algo_has_data %}
+            <tr>
+              <td colspan="{{ 4 + month_cols|length }}"
+                style="text-align: center; padding: 3rem; color: var(--text-muted);">No employees found.</td>
+            </tr>
+            {% else %}
+            {% for e in algo_employees %}
+            <tr>
+              <td class="sticky-col sticky-col-1" style="font-family: monospace; font-weight: 600;">{{ e.emp_code }}</td>
+              <td class="sticky-col sticky-col-2" style="font-weight: 500;">{{ e.emp_name }}</td>
+              <td style="font-size: 0.75rem; color: var(--text-muted);">{{ e.payroll }}</td>
+              <td>{{ e.consideration }}</td>
+              {% for m in month_cols %}<td class="num">{{ e['cells'][m] }}</td>{% endfor %}
+            </tr>
+            {% endfor %}
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const globalSearch = document.getElementById('globalSearch');
+      const columnSearches = document.querySelectorAll('.column-search');
+      const tableRows = document.querySelectorAll('.employee-table tbody tr');
+
+      function filterTable() {
+        const globalQuery = (globalSearch?.value || '').toLowerCase();
+        const colQueries = Array.from(columnSearches).map(input => ({
+          index: parseInt(input.dataset.column),
+          value: input.value.toLowerCase()
+        }));
+
+        tableRows.forEach(row => {
+          const cells = row.cells;
+          if (!cells.length) return;
+          const text = row.textContent.toLowerCase();
+
+          const matchesGlobal = text.includes(globalQuery);
+          const matchesColumns = colQueries.every(q => {
+            if (!q.value) return true;
+            return cells[q.index] && cells[q.index].textContent.toLowerCase().includes(q.value);
+          });
+
+          row.style.display = (matchesGlobal && matchesColumns) ? '' : 'none';
+        });
+      }
+
+      globalSearch?.addEventListener('input', filterTable);
+      columnSearches.forEach(input => input.addEventListener('input', filterTable));
+    });
+  </script>
+
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

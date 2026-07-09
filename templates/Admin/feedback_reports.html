@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Feedback Reports</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    .report-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .report-card {
+      background: var(--surface, #fff);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1.25rem;
+    }
+
+    .report-card h3 {
+      margin: 0 0 1rem;
+      font-size: 1rem;
+    }
+
+    .pct-ring {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: #10b981;
+    }
+  </style>
+</head>
+
+<body data-role="{{ session.get('role', 'admin') }}">
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <div class="layout-wrapper">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+            </path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('feedback_admin_dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 3v-3z">
+            </path>
+          </svg>
+          Feedback
+        </a>
+        <a href="{{ url_for('feedback_reports') }}" class="nav-link active">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 17v-6m4 6V7m4 10v-3M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+          </svg>
+          Reports
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-header">
+        <div style="display: flex; align-items: center;">
+          <button class="mobile-toggle" onclick="toggleSidebar()">
+            <svg style="width:24px;height:24px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+            </svg>
+          </button>
+          <div>
+            <h1>Feedback Reports</h1>
+            <p style="color: var(--text-muted); font-size: 0.875rem;">Completion analytics across the organisation.</p>
+          </div>
+        </div>
+      </header>
+
+      <!-- Overall completion -->
+      <div class="report-grid">
+        <div class="report-card" style="text-align:center;">
+          <h3>Overall Completion</h3>
+          <div class="pct-ring">{{ overall.completion_percentage }}%</div>
+          <p style="color: var(--text-muted); font-size: 0.85rem; margin-top:0.5rem;">
+            {{ overall.completed }} completed / {{ overall.total }} total ({{ overall.pending }} pending)
+          </p>
+        </div>
+
+        <!-- Pending by manager -->
+        <div class="report-card">
+          <h3>Pending Feedback by Manager</h3>
+          <table class="employee-table">
+            <thead>
+              <tr><th>Manager</th><th style="text-align:right;">Pending</th></tr>
+            </thead>
+            <tbody>
+              {% for r in pending_by_manager %}
+              <tr><td>{{ r.manager_name }}</td><td style="text-align:right;">{{ r.pending_count }}</td></tr>
+              {% endfor %}
+              {% if not pending_by_manager %}
+              <tr><td colspan="2" style="text-align:center;color:var(--text-muted);">No pending feedback.</td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Completed by manager -->
+        <div class="report-card">
+          <h3>Completed Feedback by Manager</h3>
+          <table class="employee-table">
+            <thead>
+              <tr><th>Manager</th><th style="text-align:right;">Completed</th></tr>
+            </thead>
+            <tbody>
+              {% for r in completed_by_manager %}
+              <tr><td>{{ r.manager_name }}</td><td style="text-align:right;">{{ r.completed_count }}</td></tr>
+              {% endfor %}
+              {% if not completed_by_manager %}
+              <tr><td colspan="2" style="text-align:center;color:var(--text-muted);">No completed feedback.</td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Monthly completion -->
+      <h3 class="section-title">Monthly Feedback Completion</h3>
+      <div class="table-drag-wrapper" style="margin-bottom: 1.5rem;">
+        <table class="employee-table">
+          <thead>
+            <tr><th>Month</th><th>Total</th><th>Completed</th><th>Pending</th><th>Completion %</th></tr>
+          </thead>
+          <tbody>
+            {% for r in monthly %}
+            <tr>
+              <td style="font-weight:600;">{{ r.month }}</td>
+              <td>{{ r.total }}</td>
+              <td>{{ r.completed }}</td>
+              <td>{{ r.pending }}</td>
+              <td>{{ ((r.completed / r.total * 100) | round(1)) if r.total else 0 }}%</td>
+            </tr>
+            {% endfor %}
+            {% if not monthly %}
+            <tr><td colspan="5" style="text-align:center;color:var(--text-muted);">No data yet.</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Employee-wise history lookup -->
+      <h3 class="section-title">Employee Feedback History</h3>
+      <div style="display:flex; gap:0.5rem; margin-bottom:1rem;">
+        <input type="text" id="empCode" placeholder="Enter Employee Code (e.g. EMP001)"
+          style="padding:0.5rem; border:1px solid var(--border); border-radius:0.5rem; min-width:18rem;">
+        <button class="btn btn-primary" onclick="loadHistory()">View History</button>
+      </div>
+      <div class="table-drag-wrapper">
+        <table class="employee-table">
+          <thead>
+            <tr><th>Cycle</th><th>Due Date</th><th>Status</th><th>Completed By</th><th>Completed On</th></tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="5" style="text-align:center;color:var(--text-muted);">Enter an employee code above.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('active');
+      document.getElementById('sidebar-overlay').classList.toggle('active');
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (isNaN(d)) return iso;
+      return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function loadHistory() {
+      const code = (document.getElementById('empCode').value || '').trim();
+      const body = document.getElementById('historyBody');
+      if (!code) { body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">Enter an employee code above.</td></tr>'; return; }
+      body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">Loading…</td></tr>';
+      fetch(`/api/feedback/history/${encodeURIComponent(code)}`)
+        .then(res => res.json())
+        .then(data => {
+          if (!data.success || !data.data.length) {
+            body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">No history found.</td></tr>';
+            return;
+          }
+          body.innerHTML = data.data.map(r => `
+            <tr>
+              <td>${r.feedback_cycle}</td>
+              <td>${fmtDate(r.due_date)}</td>
+              <td>${r.status}</td>
+              <td>${r.completed_by || '—'}</td>
+              <td>${r.completed_on ? fmtDate(r.completed_on) : '—'}</td>
+            </tr>`).join('');
+        })
+        .catch(() => {
+          body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--danger);">Failed to load.</td></tr>';
+        });
+    }
+  </script>
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

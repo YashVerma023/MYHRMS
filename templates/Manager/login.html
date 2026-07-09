@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manager Login</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+
+<body>
+  <div class="login-container">
+    <div class="login-form">
+      <div class="form-wrapper">
+        <h2>Manager Sign In</h2>
+        {% with messages=get_flashed_messages(category_filter=['error', 'success']) %}
+        {% if messages %}
+        <div class="flash-message">{{ messages.0 }}</div>
+        {% endif %}
+        {% endwith %}
+
+        <form id="managerLoginForm" name="login" method="POST" action="{{ url_for('auth.login') }}" autocomplete="on">
+          <label for="username">Email</label>
+          <input type="email" id="username" name="username" placeholder="Enter email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" aria-label="Email" required />
+
+          <label for="password_m">Password</label>
+          <div class="password-wrapper">
+            <input type="password" id="password_m" name="password" placeholder="Enter your password" autocomplete="current-password" aria-label="Password" required />
+            <span class="toggle-password" onclick="togglePasswordVisibility()">👁️</span>
+          </div>
+
+          <div class="options">
+            <label><input type="checkbox" name="remember" />Keep me logged in</label>
+            <a href="{{ url_for('auth.reset_password') }}">Forgot Password?</a>
+          </div>
+
+          <button type="submit">Sign In</button>
+        </form>
+
+        <div class="example-credentials" style="margin-top:12px; font-size:0.9em; color:#444;">
+          <strong>Example/Test credentials:</strong>
+          <div>Email: <em>manager01@example.com</em></div>
+          <div>Password: <em>managerpass</em></div>
+          <div style="color:#888; margin-top:6px;">Replace with real credentials on your server.</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function togglePasswordVisibility() {
+      const passwordField = document.getElementById("password_m");
+      const icon = document.querySelector(".toggle-password");
+      const isVisible = passwordField.type === "text";
+
+      passwordField.type = isVisible ? "password" : "text";
+      icon.textContent = isVisible ? "👁️" : "🙈";
+    }
+  </script>
+
+</body>
+
+</html>

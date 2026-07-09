@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Attendance Summary</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    .filter-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      background: white;
+      padding: 1.25rem;
+      border-radius: 1rem;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      flex-wrap: wrap;
+    }
+
+    .filter-form {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .filter-form select {
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+    }
+  </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+  <div class="layout-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+            </path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('employee') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+            </path>
+          </svg>
+          Employees
+        </a>
+        <a href="{{ url_for('attendance') }}" class="nav-link active">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+          </svg>
+          Attendance
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="page-header">
+        <div>
+          <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+            <h1>Monthly Attendance History</h1>
+            {% include 'Admin/_company_picker.html' %}
+          </div>
+          <p style="color: var(--text-muted); font-size: 0.875rem;">Viewing consolidation for <b>{{ month_name }} {{
+              year }}</b></p>
+        </div>
+        <div class="header-actions">
+          <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+          <a href="{{ url_for('attendance') }}" class="btn btn-primary">Mark New Entries</a>
+        </div>
+      </header>
+
+      <div class="filter-header">
+        <form method="GET" action="{{ url_for('view_monthly_attendance') }}" class="filter-form">
+          <select name="month"
+            style="padding: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--border); font-size: 0.875rem;">
+            {% for mnum, mname in months %}
+            <option value="{{ mnum }}" {% if mnum==month_num %}selected{% endif %}>{{ mname }}</option>
+            {% endfor %}
+          </select>
+          <select name="year"
+            style="padding: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--border); font-size: 0.875rem;">
+            {% for y in years %}
+            <option value="{{ y }}" {% if y==year %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-secondary">Apply Filter</button>
+          <select name="status" style="padding: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--border); font-size: 0.875rem; margin-left:0.5rem;">
+            {% set sel_status = (request.args.get('status') or 'Active') %}
+            <option value="all" {% if sel_status|lower == 'all' %}selected{% endif %}>All</option>
+            <option value="Active" {% if sel_status|lower == 'active' %}selected{% endif %}>Active</option>
+            <option value="Inactive" {% if sel_status|lower == 'inactive' %}selected{% endif %}>Inactive</option>
+          </select>
+        </form>
+        <div style="display: flex; gap: 1rem; align-items: center;">
+          <input type="text" id="globalSearch" class="search-input" placeholder="Search summary..."
+            style="max-width: 300px;">
+          <div
+            style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">
+            Status Aggregation</div>
+        </div>
+      </div>
+
+      <div class="table-drag-wrapper">
+        <table class="employee-table">
+          <thead>
+            <tr>
+              <th>Employee Code</th>
+              <th>Employee Name</th>
+              <th>Present</th>
+              <th>Leaves</th>
+              <th>Half Days</th>
+              <th>Holidays</th>
+              <th>Total Days</th>
+              <th style="text-align: right;">Activity Log</th>
+            </tr>
+            <tr class="search-row">
+              <th><input type="text" class="column-search" placeholder="Search Code..." data-column="0"></th>
+              <th><input type="text" class="column-search" placeholder="Search Name..." data-column="1"></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in summary %}
+            <tr>
+              <td style="font-family: monospace; font-weight: 600;">{{ row.emp_code }}</td>
+              <td style="font-weight: 500;">{{ row.emp_name }}</td>
+              <td><span class="badge" style="background: rgba(34, 197, 94, 0.1); color: #15803d;">{{ row.Present
+                  }}</span></td>
+              <td><span class="badge" style="background: rgba(239, 68, 68, 0.1); color: #b91c1c;">{{ row.Leave_c
+                  }}</span></td>
+              <td><span class="badge" style="background: rgba(245, 158, 11, 0.1); color: #b45309;">{{ row.Half_day
+                  }}</span></td>
+              <td><span class="badge" style="background: rgba(107, 114, 128, 0.1); color: #374151;">{{ row.Holiday
+                  }}</span></td>
+              <td><span class="badge" style="background: rgba(59, 130, 246, 0.1); color: #1d4ed8;">{{ total_days
+                  }}</span></td>
+                <td style="text-align: right;">
+                <a href="{{ url_for('admin_user_attendance', emp_code=row.emp_code) }}?month={{ month_num }}&year={{ year }}&status={{ request.args.get('status') }}"
+                  class="btn btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">View Calendar</a>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="8" style="text-align: center; padding: 4rem; color: var(--text-muted);">No records found for
+                the selected period.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const globalSearch = document.getElementById('globalSearch');
+      const columnSearches = document.querySelectorAll('.column-search');
+      const tableRows = document.querySelectorAll('.employee-table tbody tr');
+
+      function filterTable() {
+        const globalQuery = globalSearch.value.toLowerCase();
+        const colQueries = Array.from(columnSearches).map(input => ({
+          index: parseInt(input.dataset.column),
+          value: input.value.toLowerCase()
+        }));
+
+        tableRows.forEach(row => {
+          if (row.cells.length < 2) return; // Skip "No records" row
+
+          const text = row.textContent.toLowerCase();
+          const cells = row.cells;
+
+          const matchesGlobal = text.includes(globalQuery);
+          const matchesColumns = colQueries.every(q => {
+            if (!q.value) return true;
+            return cells[q.index].textContent.toLowerCase().includes(q.value);
+          });
+
+          row.style.display = (matchesGlobal && matchesColumns) ? '' : 'none';
+        });
+      }
+
+      globalSearch?.addEventListener('input', filterTable);
+      columnSearches.forEach(input => input.addEventListener('input', filterTable));
+    });
+  </script>
+
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

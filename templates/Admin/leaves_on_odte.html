@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Leaves on ODTE</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <div class="layout-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+            </path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('employee') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+            </path>
+          </svg>
+          Employees
+        </a>
+        <a href="{{ url_for('attendance') }}" class="nav-link active">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+          </svg>
+          Attendance
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="page-header">
+        <div style="display: flex; align-items: center;">
+          <button class="mobile-toggle" onclick="toggleSidebar()">
+            <svg style="width:24px;height:24px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+            </svg>
+          </button>
+          <div>
+            <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+              <h1>Leaves on 0DTE Dates</h1>
+              {% include 'Admin/_company_picker.html' %}
+            </div>
+            <p style="color: var(--text-muted); font-size: 0.875rem;">Audit log for approved leaves falling on critical market dates.</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+          
+        </div>
+      </header>
+
+      <div class="card" style="margin-bottom: 2rem; border-left: 4px solid var(--warning);">
+        <p style="color: var(--text-muted); font-size: 0.875rem;">This report consolidates all approved leave
+          applications that coincide with the active 0DTE (Zero Days to Expiration) trading dates maintained in the
+          system.</p>
+      </div>
+
+      <div class="table-drag-wrapper">
+        {% if odte_leaves %}
+        <table class="employee-table">
+          <thead>
+            <tr>
+              <th>Activity Date</th>
+              <th>Market Index</th>
+              <th>Employee Code</th>
+              <th>Employee Name</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for leave in odte_leaves %}
+            <tr>
+              <td style="font-weight: 600;">{{ leave.date.strftime('%d/%m/%Y') if leave.date else '' }}</td>
+              <td><span class="badge"
+                  style="background: var(--background); color: var(--warning); border: 1px solid var(--warning);">{{
+                  leave.index_value }}</span></td>
+              <td style="font-family: monospace;">{{ leave.emp_code }}</td>
+              <td style="font-weight: 500;">{{ leave.emp_name }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div style="text-align: center; padding: 5rem; color: var(--text-muted);">
+          <div style="font-size: 3rem; margin-bottom: 1.5rem;">🍃</div>
+          <h3>Clear Skies</h3>
+          <p>No leave applications coincide with existing 0DTE dates.</p>
+        </div>
+        {% endif %}
+      </div>
+    </main>
+  </div>
+  <script>
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebar-overlay');
+      sidebar.classList.toggle('active');
+      overlay.classList.toggle('active');
+    }
+  </script>
+
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

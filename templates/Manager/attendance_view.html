@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Historical Attendance</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <div class="layout-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+            </path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('employee') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+            </path>
+          </svg>
+          My Employees
+        </a>
+        <a href="{{ url_for('attendance') }}" class="nav-link active">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+          </svg>
+          Attendance
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="page-header">
+        <div style="display: flex; align-items: center;">
+          <button class="mobile-toggle" onclick="toggleSidebar()">
+            <svg style="width:24px;height:24px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+            </svg>
+          </button>
+          <div>
+            <h1>Historical Activity Logs</h1>
+            <p style="color: var(--text-muted); font-size: 0.875rem;">Viewing full team activity for <b>{{ month }} {{
+                year }}</b></p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+          <div class="header-filter-form">
+            <select id="year"
+              style="padding: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--border); font-size: 0.875rem;">
+              <option value="">--Year--</option>
+              {% for y in years %}
+              <option value="{{ y }}" {% if y==year|int %}selected{% endif %}>{{ y }}</option>
+              {% endfor %}
+            </select>
+            <select id="month"
+              style="padding: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--border); font-size: 0.875rem;">
+              <option value="">--Month--</option>
+              {% for m in ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+              "October", "November", "December"] %}
+              <option value="{{ m }}" {% if m==month %}selected{% endif %}>{{ m }}</option>
+              {% endfor %}
+            </select>
+            <button class="btn btn-secondary" onclick="viewAttendance()">Filter</button>
+          </div>
+
+        </div>
+      </header>
+
+      <div class="table-drag-wrapper">
+        <table class="employee-table">
+          <thead>
+            <tr>
+              <th>Emp Code</th>
+              <th>Employee Name</th>
+              <th>Target Date</th>
+              <th style="width: 150px;">Status</th>
+              <th>Reporting Month</th>
+              <th>Reporting Year</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if attendance_data %}
+            {% for row in attendance_data %}
+            <tr>
+              <td style="font-family: monospace; font-weight: 600;">{{ row.emp_code }}</td>
+              <td style="font-weight: 500;">{{ row.emp_name }}</td>
+              <td>{{ row.Date }}</td>
+              <td><span class="badge"
+                  style="background: var(--background); color: var(--text-main); border: 1px solid var(--border);">{{
+                  row.Status }}</span></td>
+              <td>{{ row.Month }}</td>
+              <td>{{ row.Year }}</td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr>
+              <td colspan="6" style="text-align:center; padding: 4rem; color: var(--text-muted);">No records found for
+                the selected period.</td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+
+  <script>
+    function viewAttendance() {
+      const year = document.getElementById('year').value;
+      const month = document.getElementById('month').value;
+      if (!year || !month) { alert('Please select year and month'); return; }
+      window.location.href = `{{ url_for('manager_attendance_view') }}?year=${year}&month=${month}`;
+    }
+  </script>
+</body>
+
+</html>

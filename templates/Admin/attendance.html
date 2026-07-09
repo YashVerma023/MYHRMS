@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Mark Attendance</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    .attendance-form {
+      width: 100%;
+    }
+
+    .stat-filter {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+      padding: 1rem 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+    }
+
+    .stat-filter .form-group {
+      margin-bottom: 0;
+    }
+
+    .stat-badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 9999px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      min-width: 2rem;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .controls-row .form-group {
+      margin-bottom: 0;
+      flex-grow: 1;
+      min-width: 200px;
+    }
+
+    /* ── Tile-based attendance ── */
+    .att-tile {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s ease;
+      font-weight: 600;
+      font-size: 0.85rem;
+      border: 2px solid var(--border);
+      background: var(--background);
+      color: var(--text-main);
+      min-width: 140px;
+      justify-content: center;
+    }
+
+    .att-tile:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Colors per Requirement */
+    .att-tile[data-status="P"] {
+      background: #dcfce7;
+      border-color: #22c55e;
+      color: #15803d;
+    }
+
+    .att-tile[data-status="L"] {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #b91c1c;
+    }
+
+    .att-tile[data-status="HD"] {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+
+    .att-tile[data-status="HO"] {
+      background: #e0f2fe;
+      border-color: #0ea5e9;
+      color: #0369a1;
+    }
+
+    .att-tile[data-status="WFH"] {
+      background: #f3e8ff;
+      border-color: #a855f7;
+      color: #7e22ce;
+    }
+
+    /* Blank / Unmarked state */
+    .att-tile[data-status=""],
+    .att-tile:not([data-status]) {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+      color: #475569;
+    }
+
+    .att-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #94a3b8;
+      flex-shrink: 0;
+    }
+
+    .att-tile[data-status="P"] .att-dot {
+      background: #22c55e;
+    }
+
+    .att-tile[data-status="L"] .att-dot {
+      background: #ef4444;
+    }
+
+    .att-tile[data-status="HD"] .att-dot {
+      background: #f59e0b;
+    }
+
+    .att-tile[data-status="HO"] .att-dot {
+      background: #0ea5e9;
+    }
+
+    .att-tile[data-status="WFH"] .att-dot {
+      background: #a855f7;
+    }
+
+    /* Sync styles */
+    .att-select {
+      padding: 0.5rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      width: 100%;
+      background: white;
+    }
+
+    /* Sunday defaults to Holiday but stays editable so specific employees can be
+       unmarked or given another status when needed. */
+    .sunday-locked .att-select {
+      background: #f8fafc;
+    }
+
+    .att-legend {
+      display: flex;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .att-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+  </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+  <div class="layout-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+            </path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('employee') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+            </path>
+          </svg>
+          Employees
+        </a>
+        <a href="{{ url_for('attendance') }}" class="nav-link active">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+          </svg>
+          Attendance
+        </a>
+        <a href="{{ url_for('leave') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+            </path>
+          </svg>
+          Leave
+        </a>
+        <a href="{{ url_for('incentive') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1">
+            </path>
+          </svg>
+          Incentive
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="page-header">
+        <div>
+          <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+            <h1>Mark Attendance</h1>
+            {% include 'Admin/_company_picker.html' %}
+          </div>
+          <p style="color: var(--text-muted); font-size: 0.875rem;">Click tiles or use dropdowns &bull; Sunday defaults
+            to Holiday (you can still unmark or change anyone)</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+          <a href="{{ url_for('view_monthly_attendance') }}" class="btn btn-secondary">View History</a>
+        </div>
+      </header>
+
+      <section class="attendance-form" id="attendanceContainer">
+        <!-- History month filter (separate GET form so it doesn't submit the marking form) -->
+        <form method="GET" action="{{ url_for('attendance') }}" class="stat-filter">
+          {% if is_super_admin %}<input type="hidden" name="company" value="{{ selected_company }}">{% endif %}
+          <input type="hidden" name="date" value="{{ current_date }}">
+          <div class="form-group">
+            <label for="statMonth">History Month</label>
+            <select id="statMonth" name="month" class="att-select" style="width:auto;">
+              {% for mnum, mname in stat_months %}
+              <option value="{{ mnum }}" {% if mnum==stat_month %}selected{% endif %}>{{ mname }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="statYear">Year</label>
+            <select id="statYear" name="year" class="att-select" style="width:auto;">
+              {% for y in stat_years %}
+              <option value="{{ y }}" {% if y==stat_year %}selected{% endif %}>{{ y }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-secondary">Apply Filter</button>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-left:auto;">
+            Stats shown for <b>{{ stat_month_name }} {{ stat_year }}</b> ({{ stat_total_days }} days)
+          </div>
+        </form>
+
+        <form method="POST" action="/attendance/mark" id="attendanceForm">
+          <div class="controls-row">
+            <div class="form-group">
+              <label for="date">Select Date</label>
+              <input type="date" id="date" name="date" required value="{{ current_date }}">
+            </div>
+            <button type="submit" class="btn btn-primary" style="padding-top: 0.75rem; padding-bottom: 0.75rem;">
+              <svg style="width:18px;height:18px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+              </svg>
+              Save All Records
+            </button>
+          </div>
+
+          <!-- Legend -->
+          <div class="att-legend">
+            <span><span class="legend-dot" style="background:#22c55e;"></span> Present</span>
+            <span><span class="legend-dot" style="background:#ef4444;"></span> Leave</span>
+            <span><span class="legend-dot" style="background:#f59e0b;"></span> Half Day</span>
+            <span><span class="legend-dot" style="background:#a855f7;"></span> WFH</span>
+            <span><span class="legend-dot" style="background:#0ea5e9;"></span> Holiday</span>
+            <span><span class="legend-dot" style="background:#94a3b8;"></span> Reset / Unmarked</span>
+          </div>
+
+          <div class="table-drag-wrapper">
+            <table class="employee-table">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Employee Name / Tile</th>
+                  <th style="width: 180px;">Status</th>
+                  <th>Total Days</th>
+                  <th>Present</th>
+                  <th>Leaves</th>
+                  <th>Half Day</th>
+                  <th>Holidays</th>
+                  <th>WFH</th>
+                  <th style="text-align: right;">Calendar</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for emp in employees %}
+                {% set cur_status = existing_attendance.get(emp.emp_code, 'HO' if sunday_fresh_default else '') %}
+                <tr>
+                  <td style="font-weight: 600; font-family: monospace;">{{ emp.emp_code }}</td>
+                  <td>
+                    <div class="att-tile" data-emp="{{ emp.emp_code }}" data-name="{{ emp.emp_name }}"
+                      data-status="{{ cur_status }}" onclick="cycleTile(this)">
+                      <span class="att-dot"></span>
+                      <span class="att-name">{{ emp.emp_name }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <select name="status_{{ emp.emp_code }}" id="status_{{ emp.emp_code }}" class="att-select"
+                      onchange="updateTileFromSelect(this)" data-emp="{{ emp.emp_code }}">
+                      <option value="" {% if not cur_status %}selected{% endif %}>Unmarked</option>
+                      <option value="P" {% if cur_status=='P' %}selected{% endif %}>Present</option>
+                      <option value="L" {% if cur_status=='L' %}selected{% endif %}>Leave</option>
+                      <option value="HD" {% if cur_status=='HD' %}selected{% endif %}>Half Day</option>
+                      <option value="WFH" {% if cur_status=='WFH' %}selected{% endif %}>WFH</option>
+                      <option value="HO" {% if cur_status=='HO' %}selected{% endif %}>Holiday</option>
+                    </select>
+                  </td>
+                  {% set st = attendance_stats.get(emp.emp_code, {}) %}
+                  <td style="font-weight:600;">{{ stat_total_days }}</td>
+                  <td><span class="stat-badge" style="background:#dcfce7; color:#15803d;">{{ st.present or 0 }}</span></td>
+                  <td><span class="stat-badge" style="background:#fee2e2; color:#b91c1c;">{{ st.leaves or 0 }}</span></td>
+                  <td><span class="stat-badge" style="background:#fef3c7; color:#b45309;">{{ st.half_day or 0 }}</span></td>
+                  <td><span class="stat-badge" style="background:#e2e8f0; color:#374151;">{{ st.holiday or 0 }}</span></td>
+                  <td><span class="stat-badge" style="background:#f3e8ff; color:#7e22ce;">{{ st.wfh or 0 }}</span></td>
+                  <td style="text-align: right;">
+                    <a href="{{ url_for('admin_user_attendance', emp_code=emp.emp_code) }}?month={{ stat_month }}&year={{ stat_year }}"
+                      class="btn btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">View Calendar</a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+  <script>
+    const STATUS_CYCLE = ['P', 'L', 'HD', 'WFH', ''];
+    const STATUS_LABELS = { 'P': 'Present', 'L': 'Leave', 'HD': 'Half Day', 'WFH': 'WFH', 'HO': 'Holiday', '': '' };
+
+    function cycleTile(tile) {
+      const empCode = tile.dataset.emp;
+      let current = tile.dataset.status || '';
+
+      let idx = STATUS_CYCLE.indexOf(current);
+      idx = (idx + 1) % STATUS_CYCLE.length;
+      const next = STATUS_CYCLE[idx];
+
+      updateRecord(empCode, next);
+    }
+
+    function updateTileFromSelect(sel) {
+      const empCode = sel.dataset.emp;
+      const status = sel.value;
+      updateRecord(empCode, status);
+    }
+
+    function updateRecord(empCode, status) {
+      const tile = document.querySelector(`.att-tile[data-emp="${empCode}"]`);
+      const select = document.getElementById('status_' + empCode);
+
+      if (!tile || !select) return;
+
+      tile.dataset.status = status;
+      select.value = status;
+    }
+
+    function isSundaySelected() {
+      const dateVal = document.getElementById('date').value;
+      if (!dateVal) return false;
+      const d = new Date(dateVal);
+      return d.getDay() === 0;
+    }
+
+    function checkSunday() {
+      const container = document.getElementById('attendanceContainer');
+      const isSunday = isSundaySelected();
+
+      if (isSunday) {
+        container.classList.add('sunday-locked');
+      } else {
+        container.classList.remove('sunday-locked');
+      }
+    }
+
+    function loadAttendanceForDate(dateValue) {
+      if (!dateValue) return;
+
+      const isSunday = isSundaySelected();
+      const fetchUrl = '/attendance/fetch?date=' + encodeURIComponent(dateValue) + '&_=' + Date.now();
+
+      fetch(fetchUrl, { cache: 'no-store' })
+        .then(r => r.json())
+        .then(data => {
+          // A Sunday with NO saved records is "fresh" -> default everyone to Holiday.
+          // Once any record exists, employees without one are intentional unmarks and
+          // must stay Unmarked (don't snap them back to HO).
+          const hasAnySaved = data && Object.keys(data).length > 0;
+          document.querySelectorAll('.att-tile').forEach(tile => {
+            const empCode = tile.dataset.emp;
+            const savedStatus = data[empCode];
+
+            if (savedStatus) {
+              updateRecord(empCode, savedStatus);
+            } else if (isSunday && !hasAnySaved) {
+              updateRecord(empCode, 'HO');
+            } else {
+              updateRecord(empCode, '');
+            }
+          });
+        })
+        .catch(err => console.error('Fetch attendance error:', err));
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const dateInput = document.getElementById('date');
+
+      checkSunday();
+      loadAttendanceForDate(dateInput.value);
+
+      dateInput.addEventListener('change', function () {
+        checkSunday();
+        loadAttendanceForDate(this.value);
+      });
+    });
+  </script>
+</body>
+
+</html>

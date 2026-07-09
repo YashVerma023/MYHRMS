@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Full Incentive Records</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    .table-container {
+      overflow-x: auto;
+    }
+
+    table {
+      min-width: 1900px;
+    }
+  </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+  <div class="layout-wrapper">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">Dashboard</a>
+        <a href="{{ url_for('employee') }}" class="nav-link">My Profile</a>
+        <a href="{{ url_for('uattendance') }}" class="nav-link">My Attendance</a>
+        <a href="{{ url_for('uleave') }}" class="nav-link">Leave Request</a>
+        <a href="{{ url_for('uinsight') }}" class="nav-link active">My Insights</a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">Logout</a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-header">
+        <div>
+          <h1>View Full Records</h1>
+          <p style="color: var(--text-muted); font-size: 0.875rem;">{{ emp_name }} ({{ emp_code }})</p>
+          {% if subtitle %}
+          <p style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.25rem;">{{ subtitle }}</p>
+          {% endif %}
+        </div>
+        <div class="header-actions" style="margin-left:auto;">
+          <a href="{{ back_url or url_for('user_incentive_details') }}" class="btn btn-secondary">← Back</a>
+        </div>
+      </header>
+
+      <div class="table-drag-wrapper">
+        <table class="employee-table">
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th>Month</th>
+              <th>Policy</th>
+              <th>Incentive Amount</th>
+              <th>Red Dot(Month)</th>
+              <th>Red Dot Deduction Amount</th>
+              <th>Absent Days</th>
+              <th>Absent Days(&gt;1.5)</th>
+              <th>Incentive Deduction on Excess leave</th>
+              <th>Previous Incentive(carry forward)</th>
+              <th>Final Bonus Amount</th>
+              <th>Remarks</th>
+              <th>NISM Certificate</th>
+              <th>Amount to Disburse</th>
+              <th>Carry Forward for Month</th>
+            </tr>
+            <tr class="search-row">
+              <th><input type="text" class="column-search" placeholder="Year..." data-column="0"></th>
+              <th><input type="text" class="column-search" placeholder="Month..." data-column="1"></th>
+              <th><input type="text" class="column-search" placeholder="Policy..." data-column="2"></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if rows %}
+              {% for row in rows %}
+              <tr>
+                <td>{{ row.year }}</td>
+                <td>{{ row.month }}</td>
+                <td>{{ row.policy if row.policy is not none else '-' }}</td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="amount" data-tone-value="{{ row.incentive_amount if row.incentive_amount is not none else 0 }}">{{ row.incentive_amount if row.incentive_amount is not none else '-' }}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="alert" data-tone-value="{{ row.red_dot_month if row.red_dot_month is not none else 0 }}">{{ row.red_dot_month if row.red_dot_month is not none else '-' }}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="deduction" data-tone-value="{{ row.red_dot_deduction_amount if row.red_dot_deduction_amount is not none else 0 }}">{% if row.red_dot_deduction_amount is not none %}{% if row.red_dot_deduction_amount|float > 0 %}-{% endif %}{{ row.red_dot_deduction_amount }}{% else %}-{% endif %}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="alert" data-tone-value="{{ row.absent_days if row.absent_days is not none else 0 }}">{{ row.absent_days if row.absent_days is not none else '-' }}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="alert" data-tone-value="{{ row.absent_days_gt_1_5 if row.absent_days_gt_1_5 is not none else 0 }}">{{ row.absent_days_gt_1_5 if row.absent_days_gt_1_5 is not none else '-' }}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="deduction" data-tone-value="{{ row.incentive_deduction_excess_leave if row.incentive_deduction_excess_leave is not none else 0 }}">{% if row.incentive_deduction_excess_leave is not none %}{% if row.incentive_deduction_excess_leave|float > 0 %}-{% endif %}{{ row.incentive_deduction_excess_leave }}{% else %}-{% endif %}</span></td>
+                <td>{{ row.previous_incentive_carry_forward if row.previous_incentive_carry_forward is not none else '-' }}</td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="amount" data-tone-value="{{ row.final_bonus_amount if row.final_bonus_amount is not none else 0 }}">{{ row.final_bonus_amount if row.final_bonus_amount is not none else '-' }}</span></td>
+                <td style="white-space: pre-line;">{{ row.remarks or '-' }}</td>
+                <td>{{ row.nism_certificate or '-' }}</td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="amount" data-tone-value="{{ row.amount_to_disburse if row.amount_to_disburse is not none else 0 }}">{{ row.amount_to_disburse if row.amount_to_disburse is not none else '-' }}</span></td>
+                <td><span class="value-tone js-value-tone" data-tone-kind="amount" data-tone-value="{{ row.carry_forward_for_month if row.carry_forward_for_month is not none else 0 }}">{{ row.carry_forward_for_month if row.carry_forward_for_month is not none else '-' }}</span></td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="15" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                  No full incentive records found for this employee.
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const columnSearches = document.querySelectorAll('.column-search');
+      const tableRows = document.querySelectorAll('.employee-table tbody tr');
+
+      function filterTable() {
+        const colQueries = Array.from(columnSearches).map(input => ({
+          index: parseInt(input.dataset.column),
+          value: input.value.toLowerCase()
+        }));
+
+        tableRows.forEach(row => {
+          const cells = row.cells;
+          const matchesColumns = colQueries.every(q => {
+            if (!q.value) return true;
+            return cells[q.index].textContent.toLowerCase().includes(q.value);
+          });
+
+          row.style.display = matchesColumns ? '' : 'none';
+        });
+      }
+
+      columnSearches.forEach(input => input.addEventListener('input', filterTable));
+    });
+  </script>
+
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

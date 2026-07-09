@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My HRMS - Manage Requests</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+    <style>
+        .status-badge {
+            padding: 0.25rem 0.625rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-pending {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-approved {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge-rejected {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .trail-mini {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 0.4rem;
+        }
+
+        .remark-box {
+            width: 100%;
+            min-width: 150px;
+            padding: 0.4rem;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 0.85rem;
+            margin-bottom: 0.4rem;
+        }
+
+        /* Stats Section Styles */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+            margin-top: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 0.5rem 0;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-card.total .stat-number {
+            color: var(--primary);
+        }
+
+        .stat-card.pending .stat-number {
+            color: #f59e0b;
+        }
+
+        .stat-card.approved .stat-number {
+            color: #10b981;
+        }
+
+        .stat-card.rejected .stat-number {
+            color: #ef4444;
+        }
+    </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+    <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="layout-wrapper">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>My HRMS</h2>
+            </div>
+            <nav>
+                <a href="{{ url_for('dashboard') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+                        </path>
+                    </svg>
+                    Dashboard
+                </a>
+                <a href="{{ url_for('employee') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+                        </path>
+                    </svg>
+                    Employees
+                </a>
+                <a href="{{ url_for('attendance') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                    Attendance
+                </a>
+                <a href="{{ url_for('leave') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                        </path>
+                    </svg>
+                    Leave
+                </a>
+                <a href="{{ url_for('manage_requests') }}" class="nav-link active">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z">
+                        </path>
+                    </svg>
+                    Requests
+                </a>
+                <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+                <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                        </path>
+                    </svg>
+                    Logout
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="page-header">
+                <div style="display: flex; align-items: center;">
+                    <button class="mobile-toggle" onclick="toggleSidebar()">
+                        <svg style="width:24px;height:24px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 6h16M4 12h16m-7 6h7"></path>
+                        </svg>
+                    </button>
+                    <div>
+                        <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+                            <h1>User Requests Management</h1>
+                            {% include 'Admin/_company_picker.html' %}
+                        </div>
+                        <p style="color: var(--text-muted); font-size: 0.875rem;">Support, queries, and administrative
+                            requests from employees</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+          <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+          
+        </div>
+            </header>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="toast"
+                style="border-left-color: {{ 'var(--danger)' if category == 'error' else 'var(--success)' }}">
+                {{ message }}
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <!-- Request Statistics -->
+            {% if counts %}
+            <div class="stats-container">
+                <div class="stat-card total">
+                    <div class="stat-label">Total Requests</div>
+                    <div class="stat-number">{{ counts.total }}</div>
+                </div>
+                <div class="stat-card pending">
+                    <div class="stat-label">Pending</div>
+                    <div class="stat-number">{{ counts.pending }}</div>
+                </div>
+                <div class="stat-card approved">
+                    <div class="stat-label">Approved</div>
+                    <div class="stat-number">{{ counts.approved }}</div>
+                </div>
+                <div class="stat-card rejected">
+                    <div class="stat-label">Rejected</div>
+                    <div class="stat-number">{{ counts.rejected }}</div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="animate-fade-in-up">
+                <section class="card">
+                    <div class="table-container">
+                        <table class="employee-table">
+                            <thead>
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Request Details</th>
+                                    <th>Submission</th>
+                                    <th>Manager Action</th>
+                                    <th>Admin Decision</th>
+                                    <th>Final Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if requests %}
+                                {% for req in requests %}
+                                <tr>
+                                    <td>
+                                        <div style="font-weight: 600;">{{ req.emp_name }}</div>
+                                        <div style="font-size: 0.75rem; color: var(--text-muted);">{{ req.emp_code }}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div style="font-weight: 600; color: var(--primary);">{{ req.request_title }}
+                                        </div>
+                                        <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">
+                                            {{ req.request_description }}</div>
+                                    </td>
+                                    <td>
+                                        {% if req.created_at %}
+                                        <div style="font-size: 0.85rem;">{{ req.created_at.strftime('%d/%m/%Y') }}
+                                        </div>
+                                        <div style="font-size: 0.75rem; color: var(--text-muted);">{{
+                                            req.created_at.strftime('%H:%M %p') }}</div>
+                                        {% else %}
+                                        <div style="font-size: 0.85rem;">Legacy record</div>
+                                        <div style="font-size: 0.75rem; color: var(--text-muted);">Timestamp unavailable</div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if session.role == 'manager' and req.manager_action == 'Pending' and req.admin_action == 'Pending' and req.status == 'Pending' %}
+                                        <form method="POST"
+                                            action="{{ url_for('request_action', action='approve', request_id=req.id) }}">
+                                            <textarea name="remark" class="remark-box"
+                                                placeholder="Manager remark..."></textarea>
+                                            <div class="action-btns">
+                                                <button type="submit" class="btn btn-primary"
+                                                    style="padding: 0.4rem 0.6rem; font-size: 0.75rem;">Approve</button>
+                                                <button type="submit" name="action_type" value="reject"
+                                                    class="btn btn-secondary"
+                                                    style="padding: 0.4rem 0.6rem; font-size: 0.75rem; color: var(--danger);">Reject</button>
+                                            </div>
+                                        </form>
+                                        {% else %}
+                                        {% if req.manager_action == 'Pending' and req.admin_action != 'Pending' %}
+                                        <span style="color: var(--text-muted); font-size: 0.85rem;">--</span>
+                                        {% else %}
+                                        <span class="status-badge badge-{{ req.manager_action.lower() }}">{{
+                                            req.manager_action }}</span>
+                                        {% if req.manager_approved_by %}<div class="trail-mini">by {{
+                                            req.manager_approved_by }}</div>{% endif %}
+                                        {% if req.manager_remark %}<div
+                                            style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
+                                            R: {{ req.manager_remark }}</div>{% endif %}
+                                        {% endif %}
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if session.role == 'admin' %}
+                                        {% if req.admin_action == 'Pending' and req.status == 'Pending' %}
+                                        <form method="POST"
+                                            action="{{ url_for('request_action', action='approve', request_id=req.id) }}">
+                                            <textarea name="remark" class="remark-box"
+                                                placeholder="Admin remark..."></textarea>
+                                            <div class="action-btns">
+                                                <button type="submit" class="btn btn-primary"
+                                                    style="padding: 0.4rem 0.6rem; font-size: 0.75rem;">Final
+                                                    Approve</button>
+                                                <button type="submit" name="action_type" value="reject"
+                                                    class="btn btn-secondary"
+                                                    style="padding: 0.4rem 0.6rem; font-size: 0.75rem; color: var(--danger);">Final
+                                                    Reject</button>
+                                            </div>
+                                        </form>
+                                        {% else %}
+                                        <span class="status-badge badge-{{ req.admin_action.lower() }}">{{
+                                            req.admin_action }}</span>
+                                        {% if req.admin_approved_by %}<div class="trail-mini">by {{
+                                            req.admin_approved_by }}</div>{% endif %}
+                                        {% if req.admin_remark %}<div
+                                            style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
+                                            R: {{ req.admin_remark }}</div>{% endif %}
+                                        {% endif %}
+                                        {% else %}
+                                        <span class="status-badge badge-{{ req.admin_action.lower() }}">{{
+                                            req.admin_action }}</span>
+                                        {% if req.admin_approved_by %}<div class="trail-mini">by {{
+                                            req.admin_approved_by }}</div>{% endif %}
+                                        {% if req.admin_remark %}<div
+                                            style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
+                                            R: {{ req.admin_remark }}</div>{% endif %}
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="status-badge badge-{{ req.status.lower() }}">
+                                            {{ req.status }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                                {% else %}
+                                <tr>
+                                    <td colspan="6"
+                                        style="padding: 3rem; text-align: center; color: var(--text-muted);">No requests
+                                        pending your review.</td>
+                                </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+
+        // Auto-hide toast
+        setTimeout(() => {
+            document.querySelectorAll('.toast').forEach(t => t.style.display = 'none');
+        }, 3000);
+
+        // Keep the URL readable for reject buttons; the server also
+        // trusts the submitted action_type.
+        document.querySelectorAll('button[name="action_type"]').forEach(btn => {
+            btn.addEventListener('click', function (e) {
+                const form = this.closest('form');
+                const actionUrl = form.action.replace(/\/(approve|reject)\//, `/${this.value}/`);
+                form.action = actionUrl;
+            });
+        });
+    </script>
+
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

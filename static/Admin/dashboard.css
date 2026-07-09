@@ -1,0 +1,453 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', sans-serif;
+  background: #f4f7fa;
+}
+
+/* === Mobile Header (unchanged) === */
+.mobile-header {
+  display: none;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 15px 20px;
+  background: #4a69bd;
+  color: #fff;
+}
+
+.mobile-header .hamburger {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  margin-right: 15px;
+}
+
+.mobile-header .hamburger span {
+  width: 24px;
+  height: 3px;
+  background: #fff;
+  border-radius: 2px;
+}
+
+.mobile-header .brand {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+/* === Sidebar (Desktop: match Incentive) === */
+.sidebar {
+  height: 100vh;
+  width: 250px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  background: #4054b2;
+  padding-top: 20px;
+  color: #fff;
+  transition: left .3s ease;
+  z-index: 1000;
+}
+
+.sidebar h2 {
+  text-align: center;
+  font-size: 20px;
+  margin-bottom: 30px;
+  font-weight: bold;
+}
+
+.sidebar a {
+  padding: 15px 20px;
+  display: block;
+  color: #fff;
+  text-decoration: none;
+  font-size: 16px;
+  border-radius: 5px;
+  transition: background-color .2s ease;
+}
+
+.sidebar a:hover,
+.sidebar a.active {
+  background: #2e3c87;
+}
+
+/* === Container / Main content === */
+.container {
+  display: flex;
+}
+
+.main-content {
+  margin-left: 270px;
+  /* 250 + visual gutter */
+  flex-grow: 1;
+  padding: 40px 30px;
+  background: #f4f7fa;
+  overflow-y: auto;
+}
+
+/* Header + buttons */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.header h1 {
+  font-size: 26px;
+  font-weight: bold;
+}
+
+.header-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-mistake {
+  background: #6c89ec;
+  color: #fff;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .3s;
+}
+
+.btn-mistake:hover {
+  background: #5870c7;
+}
+
+/* Cards */
+.dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: 30px;
+  margin-top: 20px;
+}
+
+.card {
+  background: #fff;
+  padding: 25px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .06);
+  text-align: center;
+  transition: transform .2s ease;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+}
+
+.card h3 {
+  font-size: 16px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #333;
+}
+
+.card p {
+  font-size: 18px;
+  font-weight: bold;
+  margin: 4px 0;
+  color: #000;
+}
+
+.card-blue {
+  background: #e3f2fd;
+}
+
+.card-green {
+  background: #e8f5e9;
+}
+
+.card-yellow {
+  background: #fffde7;
+}
+
+.card-purple {
+  background: #f3e5f5;
+}
+
+.card-red {
+  background: #ffebee;
+}
+
+.card-teal {
+  background: #e0f2f1;
+}
+
+/* Mistake panel */
+#mistake-form {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .1);
+  padding: 30px 40px;
+  width: 100%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+  z-index: 999;
+  display: none;
+}
+
+#mistake-form h2 {
+  text-align: center;
+  margin-bottom: 20px;
+  font-size: 20px;
+  color: #4054b2;
+}
+
+#mistake-form .form-row {
+  margin-bottom: 15px;
+}
+
+#mistake-form label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 5px;
+  color: #333;
+}
+
+#mistake-form input,
+#mistake-form select,
+#mistake-form textarea {
+  width: 100%;
+  padding: 10px;
+  font-size: 14px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+#mistake-form textarea {
+  resize: vertical;
+}
+
+#mistake-form .form-actions {
+  text-align: center;
+}
+
+#mistake-form .form-actions button {
+  background: #4054b2;
+  color: #fff;
+  padding: 10px 20px;
+  font-weight: 600;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.modal-close {
+  position: absolute;
+  top: 14px;
+  right: 20px;
+  font-size: 24px;
+  color: #999;
+  cursor: pointer;
+}
+
+/* Attendance Modal (closes on overlay click, big Close button) */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 100%;
+  background: rgba(0, 0, 0, .5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: #fff;
+  padding: 30px 40px;
+  border-radius: 12px;
+  max-height: 80vh;
+  overflow-y: auto;
+  text-align: center;
+  width: 90%;
+  max-width: 500px;
+  animation: fadeIn .25s ease-in-out;
+}
+
+.btn-close-large {
+  margin-top: 16px;
+  background: #4054b2;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.btn-close-large:hover {
+  opacity: .9;
+}
+
+/* Add User Modal */
+.add-user-form {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .1);
+  padding: 30px 40px;
+  width: 100%;
+  max-width: 500px;
+  display: none;
+  z-index: 999;
+}
+
+.add-user-form h2 {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.add-user-form .form-row {
+  margin-bottom: 15px;
+}
+
+.add-user-form input {
+  width: 100%;
+  padding: 10px;
+  font-size: 14px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.add-user-form .form-actions {
+  text-align: center;
+}
+
+.add-user-form .form-actions button {
+  background: #4054b2;
+  color: #fff;
+  padding: 10px 20px;
+  font-weight: 600;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* Overlay under sidebar */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 100%;
+  background: rgba(0, 0, 0, .4);
+  z-index: 999;
+}
+
+/* Toast for “close current form first” */
+.admin-toast {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  background: #4054b2;
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .12);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s ease, transform .15s ease;
+  z-index: 2000;
+  font-weight: 600;
+}
+
+.admin-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* === Mobile (unchanged) === */
+@media (max-width:768px) {
+  .mobile-header {
+    display: flex;
+  }
+
+  .sidebar {
+    position: absolute;
+    top: 0;
+    left: -220px;
+    width: 220px;
+    height: 100%;
+    background: #4a69bd;
+    transition: left .3s ease;
+  }
+
+  .sidebar.active {
+    left: 0;
+  }
+
+  .main-content {
+    margin-left: 0;
+    padding: 20px;
+  }
+
+  .dashboard-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .header h1 {
+    font-size: 22px;
+  }
+
+  .header-buttons {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width:480px) {
+  .card p {
+    font-size: 16px;
+  }
+
+  .card h3 {
+    font-size: 14px;
+  }
+
+  .btn-mistake {
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+}

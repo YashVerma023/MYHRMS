@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My HRMS - DOJ Management</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+    <style>
+        .doj-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        #dojTable input {
+            border: 1px solid var(--border);
+            border-radius: 0.375rem;
+            padding: 0.35rem 0.5rem;
+            font-size: 0.875rem;
+            width: 100%;
+            transition: var(--transition);
+        }
+
+        #dojTable input:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+        }
+
+        #dojTable input[readonly] {
+            background: var(--background);
+            border-color: transparent;
+        }
+    </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+    <div class="layout-wrapper">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>My HRMS</h2>
+            </div>
+            <nav>
+                <a href="{{ url_for('dashboard') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+                        </path>
+                    </svg>
+                    Dashboard
+                </a>
+                <a href="{{ url_for('employee') }}" class="nav-link active">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+                        </path>
+                    </svg>
+                    Employees
+                </a>
+                <a href="{{ url_for('attendance') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                    Attendance
+                </a>
+                <a href="{{ url_for('leave') }}" class="nav-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                        </path>
+                    </svg>
+                    Leave
+                </a>
+                <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+                <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                        </path>
+                    </svg>
+                    Logout
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="page-header">
+                <div>
+                    <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+                        <h1>DOJ Management</h1>
+                        {% include 'Admin/_company_picker.html' %}
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 0.875rem;">Manage joining dates and algo start
+                        configurations</p>
+                </div>
+                <div class="header-actions">
+          <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+          <button class="btn btn-secondary" style="color: var(--danger);"
+                        onclick="deleteSelectedDoj()">Delete</button>
+                    <button class="btn btn-primary" onclick="saveDojChanges()">Save All Changes</button>
+        </div>
+            </header>
+
+            <div id="statusBox" class="toast"
+                style="display:none; position: static; margin-bottom: 1.5rem; max-width: none;"></div>
+
+            <div class="table-drag-wrapper">
+                <table class="employee-table" id="dojTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px;"><input type="checkbox" onclick="toggleAllDoj(this)"></th>
+                            <th>Employee Code</th>
+                            <th>Employee Name</th>
+                            <th>DOJ (Joining)</th>
+                            <th>Incentive Start</th>
+                            <th>Algo Start</th>
+                            <th>Algo Allocation</th>
+                            <th>Last Algo Paid</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="9" style="text-align:center; padding: 2rem;">Loading data...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="margin-top: 1.5rem; color: var(--text-muted); font-size: 0.75rem;">
+                <strong>Pro Tip:</strong> Tab through inputs to navigate quickly. Clear a date to store a NULL value.
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let DOJ_DIRTY = {};
+
+        function setStatus(type, msg) {
+            const box = document.getElementById('statusBox');
+            if (!type) { box.style.display = 'none'; return; }
+            box.style.display = 'block';
+            box.style.borderLeftColor = (type === 'ok') ? 'var(--success)' : (type === 'warn' ? 'var(--warning)' : 'var(--danger)');
+            box.textContent = msg;
+        }
+
+        function asDateValue(v) { return v ? String(v).slice(0, 10) : ''; }
+
+        function formatDateDisplay(v) {
+            if (!v) return '';
+            const d = String(v).split('T')[0];
+            const p = d.split('-');
+            if (p.length !== 3) return d;
+            return `${p[2]}/${p[1]}/${p[0]}`;
+        }
+
+        function markDojDirty(empCode, col, val) {
+            if (!DOJ_DIRTY[empCode]) DOJ_DIRTY[empCode] = { emp_code: empCode };
+            DOJ_DIRTY[empCode][col] = val;
+        }
+
+        async function loadDojTable() {
+            setStatus('', '');
+            const tbody = document.querySelector('#dojTable tbody');
+            tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding: 2rem;">Loading team data...</td></tr>';
+            try {
+                const res = await fetch('/admin/doj/data', { method: 'GET', cache: 'no-store' });
+                const payload = await res.json();
+                const rows = payload.rows || [];
+                DOJ_DIRTY = {};
+
+                if (!rows.length) {
+                    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding: 2rem;">No records found.</td></tr>';
+                    return;
+                }
+
+                let html = '';
+                rows.forEach(r => {
+                    const code = r.emp_code || '';
+                    html += `<tr data-emp="${code}">
+                        <td><input type="checkbox" name="selected_doj[]" value="${code}"></td>
+                        <td style="font-weight:600; font-family:monospace;">${code}</td>
+                        <td style="font-size: 0.875rem;">${r.emp_name || ''}</td>
+                        <td><input type="date" value="${asDateValue(r.doj)}" onchange="markDojDirty('${code}','doj', this.value)"></td>
+                        <td><input type="date" value="${asDateValue(r.ins_start)}" readonly title="Auto-calculated (considered joining month + 3 months)" style="background:#f3f4f6;"></td>
+                        <td><input type="date" value="${asDateValue(r.algo_start)}" readonly title="Auto-calculated (considered joining month + 6 months)" style="background:#f3f4f6;"></td>
+                        <td><input type="number" value="${r.current_algo_allocation != null ? r.current_algo_allocation : ''}" placeholder="0" readonly title="Auto-calculated: ₹2L doubling every 6 months, capped at ₹32L" style="background:#f3f4f6;"></td>
+                        <td><input type="date" value="${asDateValue(r.last_algo_paid_date)}" onchange="markDojDirty('${code}','last_algo_paid_date', this.value)"></td>
+                    </tr>`;
+                });
+                tbody.innerHTML = html;
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color: var(--danger); padding: 2rem;">Failed to load data.</td></tr>';
+                setStatus('error', 'Network error. Please try again.');
+            }
+        }
+
+        async function saveDojChanges() {
+            const changes = Object.values(DOJ_DIRTY);
+            if (!changes.length) { setStatus('warn', 'No pending changes to save.'); return; }
+            try {
+                setStatus('', '');
+                const res = await fetch('/admin/doj/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ rows: changes })
+                });
+                const payload = await res.json();
+                if (res.ok && payload.status === 'ok') {
+                    setStatus('ok', 'Successfully saved: ' + payload.updated + ' records updated.');
+                    DOJ_DIRTY = {};
+                    setTimeout(loadDojTable, 1000);
+                } else {
+                    setStatus('error', 'Save error: ' + (payload.error || 'Check server logs'));
+                }
+            } catch (e) {
+                setStatus('error', 'Server connection failed.');
+            }
+        }
+
+        async function deleteSelectedDoj() {
+            const selected = document.querySelectorAll('input[name="selected_doj[]"]:checked');
+            if (selected.length === 0) {
+                alert('Please select at least one record to delete.');
+                return;
+            }
+            if (!confirm('Are you sure you want to delete these DOJ configurations? This will not delete the employee from the directory.')) return;
+
+            const codes = Array.from(selected).map(cb => cb.value);
+            try {
+                setStatus('', '');
+                const res = await fetch('/admin/doj/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ emp_codes: codes })
+                });
+                const payload = await res.json();
+                if (res.ok && payload.status === 'ok') {
+                    setStatus('ok', 'Successfully deleted ' + payload.count + ' records.');
+                    setTimeout(loadDojTable, 1000);
+                } else {
+                    setStatus('error', 'Delete error: ' + (payload.error || 'Check server logs'));
+                }
+            } catch (e) {
+                setStatus('error', 'Server connection failed.');
+            }
+        }
+
+        function toggleAllDoj(master) {
+            document.querySelectorAll('input[name="selected_doj[]"]').forEach(cb => cb.checked = master.checked);
+        }
+
+        document.addEventListener('DOMContentLoaded', loadDojTable);
+    </script>
+
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+</body>
+
+</html>

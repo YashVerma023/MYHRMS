@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HRMS - Team Mistakes</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='modern-ui.css') }}">
+  <style>
+    .badge-mistake {
+      padding: 0.25rem 0.625rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .filter-panel {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+      align-items: end;
+      margin-bottom: 1.5rem;
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      background: white;
+    }
+    .filter-panel label {
+      display: block;
+      margin-bottom: 0.35rem;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .filter-panel input,
+    .filter-panel select { width: 100%; }
+    .filter-actions { display:flex; gap:0.5rem; align-items:center; }
+  </style>
+</head>
+
+<body data-role="{{ session.get('role', 'user') }}">
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <div class="layout-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>My HRMS</h2>
+      </div>
+      <nav>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+            </path>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('employee') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+            </path>
+          </svg>
+          My Employees
+        </a>
+        <a href="{{ url_for('attendance') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+          </svg>
+          Attendance
+        </a>
+        <a href="{{ url_for('leave') }}" class="nav-link">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+            </path>
+          </svg>
+          Leaves
+        </a>
+        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;">
+        <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Logout
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="page-header">
+        <div style="display: flex; align-items: center;">
+          <button class="mobile-toggle" onclick="toggleSidebar()">
+            <svg style="width:24px;height:24px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+            </svg>
+          </button>
+          <div>
+            <h1>Team Mistake Records</h1>
+            <p style="color: var(--text-muted); font-size: 0.875rem;">Viewing mistake logs for your direct team</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" onclick="goBack()" class="btn-back">← Back</button>
+          <input type="text" id="globalSearch" class="search-input" placeholder="Search team mistakes..." style="max-width:250px;">
+        </div>
+      </header>
+
+      <form method="GET" action="{{ url_for('manager_view_mistake') }}" class="filter-panel" style="margin-bottom:1rem;">
+        <div>
+          <label>Month</label>
+          <select name="month">
+            <option value="" {{ 'selected' if not filters.month else '' }}>All Months</option>
+            {% for m in month_names %}
+            <option value="{{ m }}" {{ 'selected' if filters.month == m else '' }}>{{ m }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Year</label>
+          <select name="year">
+            <option value="" {{ 'selected' if not filters.year else '' }}>All Years</option>
+            {% for y in years %}
+            <option value="{{ y }}" {{ 'selected' if filters.year|int == y else '' }}>{{ y }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Status</label>
+          <select name="status">
+            <option value="Active" {{ 'selected' if (filters.status is not none and filters.status == 'Active') else '' }}>Active</option>
+            <option value="Inactive" {{ 'selected' if (filters.status is not none and filters.status == 'Inactive') else '' }}>Inactive</option>
+            <option value="All" {{ 'selected' if (filters.status is not none and (filters.status == 'All' or filters.status == 'all')) else '' }}>All</option>
+          </select>
+        </div>
+        <div>
+          <label>Type</label>
+          <select name="mistake">
+            <option value="" {{ 'selected' if not filters.mistake else '' }}>All Types</option>
+            <option value="Red Dot" {{ 'selected' if filters.mistake == 'Red Dot' else '' }}>Red Dot</option>
+            <option value="Algo" {{ 'selected' if filters.mistake == 'Algo' else '' }}>Algo</option>
+          </select>
+        </div>
+        <div>
+          <label>Remark</label>
+          <input type="text" name="remark" value="{{ filters.remark }}" placeholder="Remark">
+        </div>
+        <div class="filter-actions">
+          <button type="submit" class="btn btn-primary">Apply</button>
+          <a href="{{ url_for('manager_view_mistake') }}" class="btn btn-secondary">Reset</a>
+        </div>
+      </form>
+
+      {% if mistakes %}
+      <div class="table-drag-wrapper">
+        <table class="employee-table">
+          <thead>
+            <tr>
+              <th>Employee Code</th>
+              <th>Employee Name</th>
+              <th>Date</th>
+              <th>Period</th>
+              <th>Type</th>
+              <th>Impact</th>
+              <th>Remark</th>
+            </tr>
+            <tr class="search-row">
+              <th><input type="text" class="column-search" placeholder="Code..." data-column="0"></th>
+              <th><input type="text" class="column-search" placeholder="Name..." data-column="1"></th>
+              <th><input type="text" class="column-search" placeholder="Date..." data-column="2"></th>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in mistakes %}
+            <tr>
+              <td style="font-family: monospace; font-weight: 600;">{{ m.emp_code }}</td>
+              <td style="font-weight: 500;">{{ m.emp_name }}</td>
+              <td>{{ m.date }}</td>
+              <td>{{ m.month }} {{ m.year }}</td>
+              <td><span class="badge-mistake">{{ m.mistake }}</span></td>
+              <td style="font-weight: 500;">{{ m.impact }} Mo.</td>
+              <td style="max-width: 250px; color: var(--text-muted); font-size: 0.875rem;" title="{{ m.remark }}">{{
+                m.remark or '-' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card" style="text-align: center; padding: 4rem;">
+        <div style="font-size: 3rem; margin-bottom: 1rem;">✅</div>
+        <h3>No Team Mistakes</h3>
+        <p style="color: var(--text-muted);">Your team currently has no mistakes recorded.</p>
+      </div>
+      {% endif %}
+    </main>
+  </div>
+  <script src="{{ url_for('static', filename='scripts/global-ui.js') }}"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const globalSearch = document.getElementById('globalSearch');
+      const columnSearches = document.querySelectorAll('.column-search');
+      const tableRows = document.querySelectorAll('.employee-table tbody tr');
+
+      function filterTable() {
+        const globalQuery = globalSearch.value.toLowerCase();
+        const colQueries = Array.from(columnSearches).map(input => ({
+          index: parseInt(input.dataset.column),
+          value: input.value.toLowerCase()
+        }));
+
+        tableRows.forEach(row => {
+          if (row.cells.length < 2) return;
+
+          const text = row.textContent.toLowerCase();
+          const cells = row.cells;
+
+          const matchesGlobal = text.includes(globalQuery);
+          const matchesColumns = colQueries.every(q => {
+            if (!q.value) return true;
+            return cells[q.index].textContent.toLowerCase().includes(q.value);
+          });
+
+          row.style.display = (matchesGlobal && matchesColumns) ? '' : 'none';
+        });
+      }
+
+      globalSearch?.addEventListener('input', filterTable);
+      columnSearches.forEach(input => input.addEventListener('input', filterTable));
+    });
+  </script>
+</body>
+
+</html>

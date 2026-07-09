@@ -1,0 +1,75 @@
+{# Reusable Super Admin company picker.
+   Requires template vars: is_super_admin (bool), companies (list[str]), selected_company (str).
+   Endpoint-agnostic: changing the selection reloads the current page with ?company=... #}
+{% if is_super_admin %}
+<style>
+  .company-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.45rem 0.4rem 0.85rem;
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 0.75rem;
+    background: var(--surface, #ffffff);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .company-picker:focus-within {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  }
+  .company-picker .cp-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted, #6b7280);
+    white-space: nowrap;
+  }
+  .company-picker .cp-label svg { width: 14px; height: 14px; }
+  .company-picker select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    min-width: 10rem;
+    border: 0;
+    padding: 0.35rem 2rem 0.35rem 0.6rem;
+    border-radius: 0.5rem;
+    background-color: var(--bg-subtle, #f3f4f6);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+    background-size: 0.9rem;
+    color: var(--text-primary, #111827);
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    outline: none;
+  }
+  .company-picker select:hover { background-color: #e9eaff; }
+  .company-picker select option[value="All"] { font-style: italic; }
+</style>
+<div class="company-picker" title="Showing data for the selected company">
+  <span class="cp-label">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M15 9h.01M9 13h.01M15 13h.01M9 17h.01M15 17h.01"></path>
+    </svg>
+    Company
+  </span>
+  <select id="company-select" aria-label="Select company" onchange="__onCompanyChange(this.value)">
+    {% for company in companies %}
+    <option value="{{ company }}" {% if company|lower == selected_company|lower %}selected{% endif %}>{{ company }}</option>
+    {% endfor %}
+  </select>
+</div>
+<script>
+  function __onCompanyChange(value) {
+    var url = new URL(window.location.href);
+    url.searchParams.set('company', value);
+    window.location.href = url.toString();
+  }
+</script>
+{% endif %}
